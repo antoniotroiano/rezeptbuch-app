@@ -41,6 +41,9 @@ export function PreviewCard(props: PreviewCardProps) {
 
   const ingredientCount = recipe.ingredients.reduce((sum, group) => sum + group.items.length, 0)
   const stepCount = recipe.steps.length
+  const incomplete = ingredientCount === 0 || stepCount === 0
+  // Ohne Inhalt gibt es auch nichts aufzuklappen.
+  const expandable = ingredientCount > 0 || stepCount > 0 || Boolean(recipe.notes)
   const contents = [
     ingredientCount === 0
       ? 'Keine Zutaten'
@@ -120,28 +123,36 @@ export function PreviewCard(props: PreviewCardProps) {
         </div>
       )}
 
-      <details open={open}>
-        <summary className={styles.summary}>
-          {(ingredientCount === 0 || stepCount === 0) && (
-            <TriangleAlert size={18} aria-hidden="true" />
-          )}
+      {expandable ? (
+        <details open={open}>
+          <summary className={styles.summary}>
+            {incomplete && <TriangleAlert size={18} aria-hidden="true" />}
+            {contents}
+            <ChevronDown className={styles.chevron} size={18} aria-hidden="true" />
+          </summary>
+          <div className={styles.details}>
+            {ingredientCount > 0 && (
+              // Eigener Block: Die Liste regelt den Abstand ihrer Gruppen selbst.
+              <div>
+                <IngredientList groups={recipe.ingredients} headingLevel={4} />
+              </div>
+            )}
+            {stepCount > 0 && (
+              <ol className={styles.steps}>
+                {recipe.steps.map((step, index) => (
+                  <li key={index}>{step}</li>
+                ))}
+              </ol>
+            )}
+            {recipe.notes && <p className={styles.notes}>Notizen: {recipe.notes}</p>}
+          </div>
+        </details>
+      ) : (
+        <p className={styles.empty}>
+          <TriangleAlert size={18} aria-hidden="true" />
           {contents}
-          <ChevronDown className={styles.chevron} size={18} aria-hidden="true" />
-        </summary>
-        <div className={styles.details}>
-          {recipe.ingredients.length > 0 && (
-            <IngredientList groups={recipe.ingredients} headingLevel={4} />
-          )}
-          {stepCount > 0 && (
-            <ol className={styles.steps}>
-              {recipe.steps.map((step, index) => (
-                <li key={index}>{step}</li>
-              ))}
-            </ol>
-          )}
-          {recipe.notes && <p className={styles.notes}>Notizen: {recipe.notes}</p>}
-        </div>
-      </details>
+        </p>
+      )}
 
       <div className={styles.actions}>
         <button

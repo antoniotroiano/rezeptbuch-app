@@ -98,6 +98,10 @@ export class IndexedDbRecipeRepository implements RecipeRepository {
     return this.images.save(image)
   }
 
+  deleteImage(id: string): Promise<void> {
+    return this.images.delete(id)
+  }
+
   getImage(id: string): Promise<Blob | undefined> {
     return this.images.get(id)
   }

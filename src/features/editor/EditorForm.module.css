@@ -138,8 +138,6 @@
 
 /* Speichern bleibt auch in langen Formularen erreichbar. */
 .actions {
-  position: sticky;
-  bottom: 0;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -153,12 +151,20 @@
   flex-basis: 100%;
 }
 
-/* Fokussiertes soll nicht unter der Speicherleiste verschwinden. */
-:global(html):has(.form) {
-  scroll-padding-bottom: var(--save-bar-clearance);
+/* Kleben nur bei genug Höhe: Mit großer Schrift bliebe sonst kaum Platz für den Inhalt. */
+@media (height > 30rem) {
+  .actions {
+    position: sticky;
+    bottom: 0;
+  }
+
+  /* Fokussiertes soll nicht unter der Speicherleiste verschwinden. */
+  :global(html):has(.form) {
+    scroll-padding-bottom: var(--save-bar-clearance);
+  }
 }
 
-@media (max-width: 40rem) {
+@media (max-width: 40rem) and (height > 30rem) {
   .actions {
     bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
   }

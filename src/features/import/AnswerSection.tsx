@@ -1,5 +1,7 @@
 import { ClipboardPaste, FileUp } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { Link } from 'react-router'
+import { isBackup } from '../../backup/importBackup'
 import { AI_PROMPT } from '../../import/aiPrompt'
 import { correctionRequest } from '../../import/correctionRequest'
 import button from '../../ui/button.module.css'
@@ -23,6 +25,9 @@ interface AnswerSectionProps {
   onReset: () => void
 }
 
+// Das Gegenstück zu „Zum Import“, falls die Datei dort falsch landet.
+const BACKUP_PROBLEM = 'Das ist ein Backup deiner Rezepte. Spiele es in den Einstellungen ein.'
+
 const normalized = (value: string) => value.replace(/\r\n/g, '\n').trim()
 
 export function AnswerSection(props: AnswerSectionProps) {
@@ -33,7 +38,15 @@ export function AnswerSection(props: AnswerSectionProps) {
   const fileInput = useRef<HTMLInputElement>(null)
 
   const empty = !text.trim()
-  const canPreview = !empty && (!hasPreview || outdated)
+  // Mit Fehlern führt derselbe Text nur wieder zu ihnen; nach einer Änderung geht es weiter.
+  const canPreview = !empty && errors.length === 0 && (!hasPreview || outdated)
+
+  /** Alle Wege zur Vorschau. Ein Backup mit seinen Fotos soll gar nicht erst ins Feld. */
+  function submit(input: string) {
+    const backup = isBackup(input)
+    setProblem(backup ? BACKUP_PROBLEM : undefined)
+    if (!backup) onImport(input)
+  }
 
   async function paste() {
     setProblem(undefined)
@@ -50,13 +63,13 @@ export function AnswerSection(props: AnswerSectionProps) {
     // Der Prompt enthält selbst ein Beispielrezept, das sonst importiert würde.
     else if (normalized(pasted) === normalized(AI_PROMPT)) {
       setProblem('In der Zwischenablage liegt noch der Prompt. Kopiere zuerst die Antwort der AI.')
-    } else onImport(pasted)
+    } else submit(pasted)
   }
 
   async function readFile(file: File) {
     setProblem(undefined)
     try {
-      onImport(await file.text())
+      submit(await file.text())
     } catch (error) {
       console.error(error)
       setProblem('Die Datei lässt sich nicht lesen.')
@@ -104,13 +117,20 @@ export function AnswerSection(props: AnswerSectionProps) {
           {problem}
         </p>
       )}
+      {problem === BACKUP_PROBLEM && (
+        <div className={styles.actions}>
+          <Link to="/einstellungen" className={button.button}>
+            Zu den Einstellungen
+          </Link>
+        </div>
+      )}
 
       <Field label="Antwort der AI" hint="Die ganze Antwort darf hinein, samt Begleittext.">
         {(control) => (
           <textarea
             {...control}
             ref={textarea}
-            className={cx(control.className, styles.answer, styles.mono)}
+            className={cx(control.className, styles.mono)}
             aria-invalid={errors.length > 0}
             aria-describedby={cx(control['aria-describedby'], errors.length > 0 && ERRORS_ID)}
             rows={5}
@@ -125,7 +145,7 @@ export function AnswerSection(props: AnswerSectionProps) {
             onKeyDown={(event) => {
               if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return
               event.preventDefault()
-              if (canPreview && !disabled) onImport(text)
+              if (canPreview && !disabled) submit(text)
             }}
           />
         )}
@@ -152,7 +172,9 @@ export function AnswerSection(props: AnswerSectionProps) {
 
       {hasPreview && outdated && !empty && (
         <p className={styles.muted}>
-          Der Text wurde seit der Vorschau geändert. Die Vorschau unten zeigt noch den alten Stand.
+          {errors.length > 0
+            ? 'Die bisherige Vorschau unten bleibt erhalten.'
+            : 'Der Text wurde seit der Vorschau geändert. Die Vorschau unten zeigt noch den alten Stand.'}
         </p>
       )}
 
@@ -163,12 +185,20 @@ export function AnswerSection(props: AnswerSectionProps) {
               type="button"
               className={cx(button.button, !hasPreview && button.primary)}
               disabled={disabled}
-              onClick={() => onImport(text)}
+              onClick={() => submit(text)}
             >
               {hasPreview ? 'Vorschau neu erstellen' : 'Vorschau anzeigen'}
             </button>
           )}
-          <button type="button" className={button.button} disabled={disabled} onClick={onReset}>
+          <button
+            type="button"
+            className={button.button}
+            disabled={disabled}
+            onClick={() => {
+              setProblem(undefined)
+              onReset()
+            }}
+          >
             Neu beginnen
           </button>
         </div>

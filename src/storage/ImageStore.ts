@@ -15,6 +15,11 @@ export class ImageStore {
     return id
   }
 
+  async delete(id: string): Promise<void> {
+    const db = await this.database()
+    await db.delete('images', id)
+  }
+
   async get(id: string): Promise<Blob | undefined> {
     const db = await this.database()
     return db.get('images', id)

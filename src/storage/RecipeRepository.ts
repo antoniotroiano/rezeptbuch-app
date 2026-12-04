@@ -21,6 +21,8 @@ export interface RecipeRepository {
   /** Entfernt das Rezept samt Bild. Unbekannte IDs sind kein Fehler. */
   delete(id: string): Promise<void>
   saveImage(image: Blob): Promise<string>
+  /** Nur für Bilder, auf die kein Rezept zeigt. */
+  deleteImage(id: string): Promise<void>
   getImage(id: string): Promise<Blob | undefined>
   /**
    * Spielt ein Backup ein: ganz oder gar nicht, IDs und Zeitstempel bleiben unverändert.

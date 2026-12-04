@@ -1,16 +1,23 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-7);
+  gap: var(--space-6);
   max-width: 44rem;
   margin-inline: auto;
 }
 
-.section {
+.section,
+.cards {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
+}
+
+/* Die Schritte sind wie die Abschnitte der Einstellungen durch eine Linie getrennt. */
+.section + .section {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
 }
 
 .sectionTitle {
@@ -96,11 +103,22 @@
   font-size: var(--text-xl);
 }
 
+/* Große Tippfläche, ohne die Zeile aufzublähen: Innenabstand verschiebt bei Inline-Elementen nichts. */
 .sourceLink {
-  display: inline-flex;
+  padding: calc((var(--touch-target) - 1em) / 2) var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+}
+
+.empty {
+  display: flex;
   align-items: center;
-  min-height: var(--touch-target);
-  min-width: var(--touch-target);
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.empty > svg {
+  flex-shrink: 0;
 }
 
 .summary {
@@ -161,6 +179,10 @@ details[open] > .summary > .chevron {
   padding-left: var(--space-5);
 }
 
+.steps li + li {
+  margin-top: var(--space-2);
+}
+
 .notes {
   white-space: pre-line;
 }
@@ -180,8 +202,6 @@ details[open] > .summary > .chevron {
 
 /* Speichern bleibt auch bei vielen Rezepten erreichbar, wie im Editor. */
 .saveBar {
-  position: sticky;
-  bottom: 0;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -195,12 +215,20 @@ details[open] > .summary > .chevron {
   flex-basis: 100%;
 }
 
-/* Fokussiertes soll nicht unter der Speicherleiste verschwinden. */
-:global(html):has(.saveBar) {
-  scroll-padding-bottom: var(--save-bar-clearance);
+/* Kleben nur bei genug Höhe: Mit großer Schrift bliebe sonst kaum Platz für den Inhalt. */
+@media (height > 30rem) {
+  .saveBar {
+    position: sticky;
+    bottom: 0;
+  }
+
+  /* Fokussiertes soll nicht unter der Speicherleiste verschwinden. */
+  :global(html):has(.saveBar) {
+    scroll-padding-bottom: var(--save-bar-clearance);
+  }
 }
 
-@media (max-width: 40rem) {
+@media (max-width: 40rem) and (height > 30rem) {
   .saveBar {
     bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
   }

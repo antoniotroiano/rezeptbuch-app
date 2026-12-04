@@ -18,6 +18,7 @@ import {
   type ImportState,
 } from '../../storage/importStore'
 import type { RecipeRepository } from '../../storage/RecipeRepository'
+import { saveWithPhoto } from '../../storage/saveWithPhoto'
 import button from '../../ui/button.module.css'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { cx } from '../../ui/cx'
@@ -38,6 +39,8 @@ const cardId = (recipeId: string) => `import-card-${recipeId}`
 const undoId = (recipeId: string) => `import-undo-${recipeId}`
 
 const count = (n: number) => (n === 1 ? '1 Rezept' : `${n} Rezepte`)
+/** Nach „von“ steht der Dativ. */
+const countAfterOf = (n: number) => (n === 1 ? '1 Rezept' : `${n} Rezepten`)
 
 export function ImportPage() {
   const repository = useRepository()
@@ -54,8 +57,6 @@ export function ImportPage() {
   })
   const [state, setState] = useState<ImportState>(initial.state)
   const [restored, setRestored] = useState(initial.restored)
-  // An den Verlaufseintrag gebunden: Ein Klick auf „Import“ führt aus dem Editor zurück.
-  const [editing, setEditing] = useState<{ id: string; locationKey: string }>()
   /** Neue Vorschau, die erst nach Rückfrage die bearbeitete ersetzt. */
   const [replacement, setReplacement] = useState<ImportState>()
   const [confirmReset, setConfirmReset] = useState(false)
@@ -74,11 +75,20 @@ export function ImportPage() {
     setUnsavedWork('import', !stored || state.entries.some((entry) => entry.photo !== undefined))
   }, [repository, state])
 
-  const edited =
-    editing?.locationKey === location.key
-      ? entries.find((entry) => entry.recipe.id === editing.id)
-      : undefined
+  // Das Nachbearbeiten ist ein eigener Verlaufseintrag: „Zurück“ führt zur Vorschau,
+  // ein Klick auf „Import“ ebenso.
+  const editingId = (location.state as { editing?: string } | null)?.editing
+  const edited = entries.find((entry) => entry.recipe.id === editingId && !entry.discarded)
+  const closeEditor = () => void navigate(-1)
   useDocumentTitle(edited ? 'Import nachbearbeiten' : 'Import')
+
+  // Sonst stellt der Browser nach „Zurück“ seine alte Position her und übergeht die Karte.
+  useEffect(() => {
+    window.history.scrollRestoration = 'manual'
+    return () => {
+      window.history.scrollRestoration = 'auto'
+    }
+  }, [])
 
   useEffect(() => {
     const target = focusTarget.current
@@ -157,8 +167,7 @@ export function ImportPage() {
     const saved = new Set<string>()
     try {
       for (const { recipe, photo } of kept) {
-        const imageId = photo ? await repository.saveImage(photo) : undefined
-        await repository.save({ ...recipe, imageId, createdAt: now })
+        await saveWithPhoto(repository, { ...recipe, createdAt: now }, photo)
         saved.add(recipe.id)
       }
     } catch (error) {
@@ -169,7 +178,7 @@ export function ImportPage() {
         entries: current.entries.filter((entry) => !saved.has(entry.recipe.id)),
       }))
       setSaveError(
-        `${saved.size} von ${count(kept.length)} gespeichert. Vielleicht ist der Speicher des Browsers voll.`,
+        `${saved.size} von ${countAfterOf(kept.length)} gespeichert. Vielleicht ist der Speicher des Browsers voll.`,
       )
       setSaving(false)
       savingRef.current = false
@@ -200,9 +209,9 @@ export function ImportPage() {
               photoLost: edited.photoLost && !photo,
               servingsAssumed: edited.servingsAssumed && recipe.servings === edited.recipe.servings,
             })
-            setEditing(undefined)
+            closeEditor()
           },
-          onCancel: () => setEditing(undefined),
+          onCancel: closeEditor,
         }}
       />
     )
@@ -275,73 +284,78 @@ export function ImportPage() {
             </div>
           )}
 
-          {entries.map((entry, index) => {
-            const { id, title } = entry.recipe
-            if (entry.discarded) {
+          {/* Eigener Rahmen: Die klebende Leiste soll nicht über Überschrift und Meldungen rutschen. */}
+          <div className={styles.cards}>
+            {entries.map((entry, index) => {
+              const { id, title } = entry.recipe
+              if (entry.discarded) {
+                return (
+                  <div key={id} className={styles.discarded}>
+                    <p id={`${undoId(id)}-text`}>„{title}“ verworfen.</p>
+                    <button
+                      id={undoId(id)}
+                      type="button"
+                      // Sonst hieße jeder dieser Knöpfe nur „Rückgängig“.
+                      aria-describedby={`${undoId(id)}-text`}
+                      className={button.button}
+                      disabled={saving}
+                      onClick={() => {
+                        changeEntry(id, { discarded: false })
+                        focusTarget.current = { id: cardId(id), block: 'nearest' }
+                      }}
+                    >
+                      <Undo2 size={18} aria-hidden="true" />
+                      Rückgängig
+                    </button>
+                  </div>
+                )
+              }
               return (
-                <div key={id} className={styles.discarded}>
-                  <p>„{title}“ verworfen.</p>
-                  <button
-                    id={undoId(id)}
-                    type="button"
-                    className={button.button}
-                    disabled={saving}
-                    onClick={() => {
-                      changeEntry(id, { discarded: false })
-                      focusTarget.current = { id: cardId(id), block: 'nearest' }
-                    }}
-                  >
-                    <Undo2 size={18} aria-hidden="true" />
-                    Rückgängig
-                  </button>
-                </div>
+                <PreviewCard
+                  key={id}
+                  id={cardId(id)}
+                  recipe={entry.recipe}
+                  photo={entry.photo}
+                  photoLost={entry.photoLost && !entry.photo}
+                  servingsAssumed={entry.servingsAssumed}
+                  duplicate={duplicateOf(entry.recipe, index)}
+                  open={entries.length === 1}
+                  disabled={saving}
+                  onEdit={() => {
+                    focusTarget.current = { id: cardId(id), block: 'start' }
+                    void navigate(location.pathname, { state: { editing: id } })
+                  }}
+                  onRemove={() => {
+                    changeEntry(id, { discarded: true })
+                    focusTarget.current = { id: undoId(id), block: 'nearest' }
+                  }}
+                />
               )
-            }
-            return (
-              <PreviewCard
-                key={id}
-                id={cardId(id)}
-                recipe={entry.recipe}
-                photo={entry.photo}
-                photoLost={entry.photoLost && !entry.photo}
-                servingsAssumed={entry.servingsAssumed}
-                duplicate={duplicateOf(entry.recipe, index)}
-                open={entries.length === 1}
-                disabled={saving}
-                onEdit={() => {
-                  setEditing({ id, locationKey: location.key })
-                  focusTarget.current = { id: cardId(id), block: 'start' }
-                }}
-                onRemove={() => {
-                  changeEntry(id, { discarded: true })
-                  focusTarget.current = { id: undoId(id), block: 'nearest' }
-                }}
-              />
-            )
-          })}
+            })}
 
-          <div className={styles.saveBar}>
-            {saveError && (
-              <p className={cx(form.error, styles.saveError)} role="alert">
-                {saveError}
-              </p>
-            )}
-            {kept.length > 0 ? (
-              <button
-                type="button"
-                className={cx(button.button, button.primary)}
-                disabled={saving}
-                onClick={() => void saveAll()}
-              >
-                {saving
-                  ? 'Speichert …'
-                  : kept.length === 1
-                    ? 'Rezept speichern'
-                    : `${kept.length} Rezepte speichern`}
-              </button>
-            ) : (
-              <p className={styles.muted}>Alles verworfen, es gibt nichts zu speichern.</p>
-            )}
+            <div className={styles.saveBar}>
+              {saveError && (
+                <p className={cx(form.error, styles.saveError)} role="alert">
+                  {saveError}
+                </p>
+              )}
+              {kept.length > 0 ? (
+                <button
+                  type="button"
+                  className={cx(button.button, button.primary)}
+                  disabled={saving}
+                  onClick={() => void saveAll()}
+                >
+                  {saving
+                    ? 'Speichert …'
+                    : kept.length === 1
+                      ? 'Rezept speichern'
+                      : `${kept.length} Rezepte speichern`}
+                </button>
+              ) : (
+                <p className={styles.muted}>Alles verworfen, es gibt nichts zu speichern.</p>
+              )}
+            </div>
           </div>
         </section>
       )}

@@ -199,3 +199,14 @@
     padding-top: calc(var(--safe-top) + var(--top-bar-height) + 1px + var(--space-3));
   }
 }
+
+/* Wenig Höhe, etwa durch große Schrift: Der Name oben scrollt mit, statt Platz zu belegen. */
+@media (max-width: 40rem) and (height <= 30rem) {
+  .shell:not(:has([data-context-bar])) .header {
+    position: absolute;
+  }
+
+  :global(html):not(:has([data-context-bar])) {
+    --top-bar-height: 0px;
+  }
+}

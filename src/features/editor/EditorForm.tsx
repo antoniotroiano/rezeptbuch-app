@@ -22,6 +22,7 @@ import {
 } from '../../domain/recipeDraft'
 import { detectSourceType, findUrl, normalizeUrl } from '../../domain/source'
 import { removeDraft, restoreDraft, writeDraft } from '../../storage/draftStore'
+import { saveWithPhoto } from '../../storage/saveWithPhoto'
 import button from '../../ui/button.module.css'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { cx } from '../../ui/cx'
@@ -88,11 +89,12 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
   const formElement = useRef<HTMLFormElement>(null)
   // Refs, weil Tastenkürzel und Navigation sofort den neuen Stand brauchen.
   const savingRef = useRef(false)
-  const saved = useRef(false)
+  /** Gespeichert, übernommen oder verworfen: Jetzt wird ohne Rückfrage verlassen. */
+  const done = useRef(false)
 
   const typed = !sameDraft(draft, initial)
   const dirty = newPhoto !== initialPhoto || typed
-  const blocker = useBlocker(() => dirty && !saved.current)
+  const blocker = useBlocker(() => dirty && !done.current)
   const blocked = blocker.state === 'blocked'
 
   const leave = (fallback: string) => {
@@ -105,7 +107,7 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
   // Das Foto passt nicht in diesen Speicher; vermerkt wird nur, dass es eine Änderung gab.
   const photoChanged = newPhoto !== undefined || (restored?.photoChanged ?? false)
   useEffect(() => {
-    if (review || saved.current) return
+    if (review || done.current) return
     if (typed) writeDraft(existing?.id, { draft, base: pristine, photoChanged })
     else removeDraft(existing?.id)
   }, [review, existing?.id, typed, draft, pristine, photoChanged])
@@ -154,7 +156,8 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
 
   async function save() {
     // Ein Foto in Arbeit ginge sonst verloren, ein zweiter Klick legte doppelt an.
-    if (savingRef.current || photoBusy || blocked || confirmDiscard || confirmDraftDiscard) return
+    if (savingRef.current || done.current) return
+    if (photoBusy || blocked || confirmDiscard || confirmDraftDiscard) return
 
     const id = existing?.id ?? crypto.randomUUID()
     const result = buildRecipe(draft, { existing, id, now: new Date().toISOString() })
@@ -170,6 +173,7 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
     }
 
     if (review) {
+      done.current = true
       review.onApply(result.recipe, newPhoto ?? undefined)
       return
     }
@@ -178,11 +182,9 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
     setSaving(true)
     setSaveFailed(false)
     try {
-      let { imageId } = result.recipe
-      if (newPhoto) imageId = await repository.saveImage(newPhoto)
-      else if (newPhoto === null) imageId = undefined
-      await repository.save({ ...result.recipe, imageId })
-      saved.current = true
+      const imageId = newPhoto === null ? undefined : result.recipe.imageId
+      await saveWithPhoto(repository, { ...result.recipe, imageId }, newPhoto ?? undefined)
+      done.current = true
       removeDraft(existing?.id)
       if (existing) leave(`/rezept/${encodeURIComponent(id)}`)
       else await navigate(`/rezept/${encodeURIComponent(id)}`, { replace: true })
@@ -221,10 +223,17 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
   const url = draft.sourceUrl.trim() ? findUrl(draft.sourceUrl) : undefined
   const detected = url ? SOURCE_LABELS[detectSourceType(url)] : undefined
 
+  const cancelReview = () => {
+    // Ein zweiter Klick ginge sonst noch einen Schritt zurück.
+    if (done.current) return
+    done.current = true
+    review?.onCancel()
+  }
+
   const cancel = () => {
     if (!review) leave(existing ? `/rezept/${encodeURIComponent(existing.id)}` : '/')
     else if (dirty) setConfirmDiscard(true)
-    else review.onCancel()
+    else cancelReview()
   }
 
   const submit = (event: FormEvent) => {
@@ -543,7 +552,7 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
           message="Die Vorschau behält dann den bisherigen Stand."
           confirmLabel="Verwerfen"
           cancelLabel="Weiter bearbeiten"
-          onConfirm={() => review?.onCancel()}
+          onConfirm={cancelReview}
           onCancel={() => setConfirmDiscard(false)}
         />
       )}

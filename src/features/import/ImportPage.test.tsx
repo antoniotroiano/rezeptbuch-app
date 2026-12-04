@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { RepositoryContext } from '../../app/repository'
+import { BACKUP_APP } from '../../backup/format'
 import { recipeSchema } from '../../domain/recipe'
 import { AI_PROMPT } from '../../import/aiPrompt'
 import { IndexedDbRecipeRepository } from '../../storage/IndexedDbRecipeRepository'
@@ -53,7 +54,7 @@ async function openImport(storedTitle?: string) {
     await user.paste(json)
     await user.click(screen.getByRole('button', { name: /^Vorschau/ }))
   }
-  return { repository, user, preview }
+  return { repository, user, preview, router }
 }
 
 const button = (name: string) => screen.getByRole('button', { name })
@@ -107,7 +108,8 @@ describe('ImportPage', () => {
     await user.type(title, 'Tomatensuppe')
     await user.click(button('Übernehmen'))
 
-    expect(screen.getByRole('article', { name: 'Tomatensuppe' })).toBeTruthy()
+    const card = await screen.findByRole('article', { name: 'Tomatensuppe' })
+    expect(document.activeElement).toBe(card)
     expect(await repository.list()).toEqual([])
 
     await user.click(button('Rezept speichern'))
@@ -115,6 +117,17 @@ describe('ImportPage', () => {
     expect(await repository.list()).toMatchObject([
       { title: 'Tomatensuppe', ingredients: [{ items: [{ name: 'Salz' }] }] },
     ])
+  })
+
+  it('führt mit „Zurück“ aus dem Nachbearbeiten zur Vorschau', async () => {
+    const { user, preview, router } = await openImport()
+    await preview('{"title": "Suppe"}')
+    await user.click(button('Bearbeiten'))
+
+    await act(() => router.navigate(-1))
+
+    expect(screen.getByRole('article', { name: 'Suppe' })).toBeTruthy()
+    expect(router.state.location.pathname).toBe('/import')
   })
 
   it('fragt, bevor eine neue Vorschau Verworfenes zurückholt', async () => {
@@ -141,9 +154,24 @@ describe('ImportPage', () => {
 
     await user.click(button('Verwerfen'))
     expect(screen.queryByRole('button', { name: 'Rezept speichern' })).toBeNull()
-    await user.click(button('Rückgängig'))
+    const undo = button('Rückgängig')
+    const description = document.getElementById(undo.getAttribute('aria-describedby') ?? '')
+    expect(description?.textContent).toContain('Suppe')
+    await user.click(undo)
 
     expect(screen.getByRole('article', { name: 'Suppe' })).toBeTruthy()
+  })
+
+  it('übernimmt ein Backup nicht ins Feld, sondern verweist auf die Einstellungen', async () => {
+    const { user } = await openImport()
+    const backup = JSON.stringify({ app: BACKUP_APP, formatVersion: 1, recipes: [] })
+    const input = document.querySelector<HTMLInputElement>('input[type=file]')!
+
+    await user.upload(input, new File([backup], 'backup.json', { type: 'application/json' }))
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Das ist ein Backup')
+    expect(screen.getByRole('link', { name: 'Zu den Einstellungen' })).toBeTruthy()
+    expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('')
   })
 
   it('behält die Vorschau bei einem Fehlversuch', async () => {
@@ -154,6 +182,8 @@ describe('ImportPage', () => {
 
     expect(screen.getByRole('alert').textContent).toContain('Kein JSON gefunden')
     expect(screen.getByRole('article', { name: 'Suppe' })).toBeTruthy()
+    // Derselbe Text führte nur wieder zum selben Fehler.
+    expect(screen.queryByRole('button', { name: 'Vorschau neu erstellen' })).toBeNull()
   })
 
   it('stellt den Import nach einem Neuladen wieder her', async () => {

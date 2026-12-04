@@ -38,6 +38,15 @@ const NEWER = 'Das Backup stammt aus einer neueren Version der App.'
 const isNewer = (version: unknown, current: number) =>
   typeof version === 'number' && version > current
 
+/** Nur die Kennung, ohne zu prüfen, ob sich das Backup einspielen lässt. */
+export function isBackup(text: string): boolean {
+  try {
+    return (JSON.parse(text) as { app?: unknown } | null)?.app === BACKUP_APP
+  } catch {
+    return false
+  }
+}
+
 /**
  * Prüft eine Backup-Datei vollständig, bevor irgendetwas geschrieben wird.
  * Ein einziges beschädigtes Rezept lehnt alles ab: „Ersetzen“ würde es sonst löschen.

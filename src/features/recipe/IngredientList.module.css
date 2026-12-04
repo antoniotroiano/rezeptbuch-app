@@ -2,8 +2,16 @@
   margin-top: var(--space-5);
 }
 
+/* Sieht als h3 wie als h4 gleich aus; die Grundstile kennen nur bis h3. */
 .groupName {
+  margin: 0;
+  font-family: var(--font-serif);
   font-size: var(--text-lg);
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
 }
 
 .list {
