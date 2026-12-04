@@ -10,7 +10,11 @@ import { recipeSchema, type Recipe } from '../../domain/recipe'
 import { IndexedDbRecipeRepository } from '../../storage/IndexedDbRecipeRepository'
 import { RecipePage } from './RecipePage'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  // Gemerkte Portionen würden sonst in den nächsten Test mitgehen.
+  sessionStorage.clear()
+})
 
 async function openRecipe(
   fields: Partial<Recipe> = {},
@@ -89,6 +93,26 @@ describe('RecipePage: zurück zur Übersicht', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
     expect(router.state.historyAction).toBe('PUSH')
+  })
+})
+
+describe('RecipePage: Portionen', () => {
+  const ingredients = [{ items: [{ amount: 100, unit: 'g', name: 'Linsen' }] }]
+
+  it('merkt sie über die Übersicht hinweg, bis man zum Original zurückkehrt', async () => {
+    const { router, user } = await openRecipe({ ingredients })
+    const kochmodus = () => screen.getByRole('link', { name: 'Kochmodus' }).getAttribute('href')
+
+    await user.click(screen.getByRole('button', { name: 'Eine Portion mehr' }))
+    await router.navigate('/')
+    await router.navigate('/rezept/a')
+
+    expect(await screen.findByText('5 Portionen')).toBeTruthy()
+    expect(kochmodus()).toBe('/rezept/a/kochen?portionen=5')
+
+    await user.click(screen.getByRole('button', { name: 'Original: 4 wiederherstellen' }))
+    expect(screen.getByText('4 Portionen')).toBeTruthy()
+    expect(kochmodus()).toBe('/rezept/a/kochen')
   })
 })
 

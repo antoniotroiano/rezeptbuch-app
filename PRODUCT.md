@@ -12,7 +12,8 @@ Eine Person: Wer die App baut, nutzt sie auch selbst, und sonst niemand. Die Adr
 ist zwar öffentlich erreichbar, die App muss sich aber Fremden nicht erklären.
 
 Die wichtigste Situation ist **Kochen am Handy**: in der Küche ein Rezept finden, Mengen ablesen und
-Schritt für Schritt mitkochen. Stehen sich zwei Anforderungen im Weg, gewinnt diese.
+Schritt für Schritt mitkochen. Meistens passiert das direkt in der Rezeptansicht, nicht im
+Kochmodus. Stehen sich zwei Anforderungen im Weg, gewinnt diese Situation.
 
 Daneben gibt es zwei weitere Aufgaben: einen Fund (Instagram, Webseite) schnell erfassen, bevor er
 verloren geht, und in der Sammlung stöbern, um zu entscheiden, was es zu essen gibt.
@@ -36,7 +37,8 @@ in die App eingefügt wird.
 - Als PWA auf dem Home-Bildschirm installiert, auch offline nutzbar.
 - Erfassen auf zwei Wegen: schnelle Eingabemaske (nur der Titel ist Pflicht) oder AI-Import aus
   Rezepttext, Transkript oder Screenshot.
-- Kochen im Kochmodus: ein Schritt pro Ansicht, Zutaten zum Abhaken, der Bildschirm bleibt an.
+- Gekocht wird meist in der Rezeptansicht; der Bildschirm bleibt dort an.
+- Daneben gibt es den Kochmodus: ein Schritt pro Ansicht, Zutaten zum Abhaken, Bildschirm an.
 - Backup als Datei ist der Weg, Daten zu sichern und auf ein anderes Gerät zu bringen. Auf iOS hat
   die installierte App einen eigenen Speicher, getrennt von Safari.
 

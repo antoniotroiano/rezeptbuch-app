@@ -28,10 +28,12 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { cx } from '../../ui/cx'
 import form from '../../ui/form.module.css'
 import { StatusMessage } from '../../ui/StatusMessage'
+import { useWakeLock } from '../cooking/useWakeLock'
 import { formatDate, formatMinutes } from './format'
 import { IngredientList } from './IngredientList'
 import { SOURCE_LABELS } from './labels'
 import styles from './RecipePage.module.css'
+import { recallServings, rememberServings } from './servingsMemory'
 import { useStoredImage } from './useStoredImage'
 
 export function RecipePage() {
@@ -41,16 +43,20 @@ export function RecipePage() {
 
 function RecipeLoader({ id }: { id: string }) {
   const recipe = useRecipe(id)
+  const missing = recipe.status === 'error' || (recipe.status === 'ready' && !recipe.data)
+  // Ein gefundenes Rezept benennt den Tab selbst.
+  useDocumentTitle(missing ? 'Rezept nicht gefunden' : null)
 
   if (recipe.status === 'loading') return null
   if (recipe.status === 'error' || !recipe.data) {
     return (
       <StatusMessage>
-        <p>
+        <h1>
           {recipe.status === 'error'
             ? 'Das Rezept konnte nicht geladen werden.'
             : 'Dieses Rezept gibt es nicht.'}
-        </p>
+        </h1>
+        {recipe.status === 'error' && <p>Bitte die Seite neu laden.</p>}
         <Link to="/">Zur Übersicht</Link>
       </StatusMessage>
     )
@@ -63,7 +69,7 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [recipe, setRecipe] = useState(initial)
-  // Die Portionen stehen in der URL: so gelten sie auch im Kochmodus und danach noch.
+  // Die Portionen stehen in der URL (auch für den Kochmodus) und sind zusätzlich gemerkt.
   const [params, setParams] = useSearchParams()
   const [confirmDelete, setConfirmDelete] = useState(false)
   // Die Meldung erscheint dort, wo die Aktion ausgelöst wurde.
@@ -77,13 +83,25 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
   const photo = useStoredImage(recipe.imageId)
   useDocumentTitle(recipe.title)
 
-  const servings = parseServings(params.get(SERVINGS_PARAM), recipe.servings)
+  // Schnell erfasst (nur Titel und vielleicht ein Link): dann gibt es nichts zu kochen.
+  const cookable = recipe.ingredients.length > 0 || recipe.steps.length > 0
+  // Gekocht wird meist in dieser Ansicht: der Bildschirm soll dabei an bleiben.
+  useWakeLock(cookable)
+
+  const servings = parseServings(
+    params.get(SERVINGS_PARAM) ?? recallServings(recipe.id),
+    recipe.servings,
+  )
   // `state` mitnehmen, sonst vergisst der ersetzte Eintrag, woher man kam.
   const keepEntry = { replace: true, state: location.state as unknown }
-  const setServings = (value: number) =>
-    setParams({ [SERVINGS_PARAM]: String(clampServings(value)) }, keepEntry)
+  function setServings(value: number) {
+    const next = clampServings(value)
+    rememberServings(recipe.id, next)
+    setParams({ [SERVINGS_PARAM]: String(next) }, keepEntry)
+  }
 
   function resetServings() {
+    rememberServings(recipe.id)
     setParams({}, keepEntry)
     // Der Knopf verschwindet; der Fokus bleibt bei den Portionen.
     moreButton.current?.focus()
@@ -103,7 +121,10 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
       console.error(cause)
       latest.current = previous
       setRecipe(previous)
-      setError({ at, message: 'Die Änderung konnte nicht gespeichert werden.' })
+      setError({
+        at,
+        message: 'Die Änderung wurde nicht gespeichert. Bitte noch einmal versuchen.',
+      })
       return false
     }
   }
@@ -139,7 +160,10 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
       await navigate('/', { replace: true })
     } catch (cause) {
       console.error(cause)
-      setError({ at: 'bottom', message: 'Das Rezept konnte nicht gelöscht werden.' })
+      setError({
+        at: 'bottom',
+        message: 'Das Rezept wurde nicht gelöscht. Bitte noch einmal versuchen.',
+      })
     }
   }
 
@@ -156,8 +180,6 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
   )
   const ingredients = scaleIngredients(recipe.ingredients, recipe.servings, servings)
   const { source } = recipe
-  // Schnell erfasst (nur Titel und vielleicht ein Link): dann gibt es nichts zu kochen.
-  const cookable = ingredients.length > 0 || recipe.steps.length > 0
   const sourceLink = (className?: string) =>
     source?.url && (
       <a href={source.url} target="_blank" rel="noopener noreferrer" className={className}>
@@ -179,7 +201,7 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
     )
 
   return (
-    <article className={cx(cookable && styles.withCookBar)}>
+    <article>
       {/* Die installierte App hat keinen Zurück-Knopf des Browsers. */}
       <Link to="/" className={styles.back} onClick={backToLibrary}>
         <ChevronLeft size={20} aria-hidden="true" />
@@ -216,25 +238,13 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
             </button>
           </div>
           {errorAt('top')}
-          {cookable && (
-            <div className={styles.cookBar}>
-              <Link
-                to={{ pathname: 'kochen', search: params.toString() }}
-                relative="path"
-                className={cx(button.button, button.primary, styles.cookLink)}
-              >
-                <CookingPot size={18} aria-hidden="true" />
-                Kochmodus
-              </Link>
-            </div>
-          )}
         </div>
       </header>
 
       {cookable ? (
         <div className={styles.columns}>
           <section aria-labelledby="ingredients-heading" className={styles.ingredients}>
-            <div className={styles.ingredientsHead}>
+            <div className={styles.sectionHead}>
               <h2 id="ingredients-heading" className={styles.sectionTitle}>
                 Zutaten
               </h2>
@@ -283,21 +293,37 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
             )}
           </section>
 
-          <section aria-labelledby="steps-heading">
-            <h2 id="steps-heading" className={styles.sectionTitle}>
-              Zubereitung
-            </h2>
-            {recipe.steps.length > 0 ? (
-              <ol className={styles.steps}>
-                {recipe.steps.map((step, index) => (
-                  <li key={index}>{step}</li>
-                ))}
-              </ol>
-            ) : (
-              <p className={styles.empty}>Noch keine Schritte eingetragen.</p>
-            )}
-            {notes}
-          </section>
+          <div>
+            {/* Vor den Schritten: Notizen vom letzten Mal braucht man vor dem Kochen. */}
+            {notes && <section className={styles.notesSection}>{notes}</section>}
+            <section aria-labelledby="steps-heading">
+              <div className={styles.sectionHead}>
+                <h2 id="steps-heading" className={styles.sectionTitle}>
+                  Zubereitung
+                </h2>
+                <Link
+                  to={{
+                    pathname: 'kochen',
+                    search: servings === recipe.servings ? '' : `${SERVINGS_PARAM}=${servings}`,
+                  }}
+                  relative="path"
+                  className={button.button}
+                >
+                  <CookingPot size={18} aria-hidden="true" />
+                  Kochmodus
+                </Link>
+              </div>
+              {recipe.steps.length > 0 ? (
+                <ol className={styles.steps}>
+                  {recipe.steps.map((step, index) => (
+                    <li key={index}>{step}</li>
+                  ))}
+                </ol>
+              ) : (
+                <p className={styles.empty}>Noch keine Schritte eingetragen.</p>
+              )}
+            </section>
+          </div>
         </div>
       ) : (
         <div className={styles.blank}>

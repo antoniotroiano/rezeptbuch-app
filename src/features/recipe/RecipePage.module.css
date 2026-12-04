@@ -101,40 +101,6 @@
   color: var(--color-accent);
 }
 
-.cookBar {
-  margin-top: var(--space-4);
-}
-
-/* Auf dem Handy bleibt der Kochmodus über der unteren Navigation stehen (siehe Layout). */
-@media (max-width: 40rem) {
-  .cookBar {
-    position: fixed;
-    inset: auto 0 calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 1px) 0;
-    z-index: 9;
-    margin: 0;
-    padding: var(--space-2) max(var(--space-4), env(safe-area-inset-right)) var(--space-2)
-      max(var(--space-4), env(safe-area-inset-left));
-    background: var(--color-bg);
-    border-top: 1px solid var(--color-border);
-  }
-
-  .cookBar .cookLink {
-    display: flex;
-  }
-
-  .withCookBar {
-    padding-bottom: calc(var(--touch-target) + 2 * var(--space-2));
-  }
-
-  /* Fokussierte Elemente dürfen nicht unter der Leiste landen. */
-  :global(html):has(.cookBar) {
-    scroll-padding-bottom: calc(
-      var(--bottom-nav-height) + var(--touch-target) + 2 * var(--space-3) +
-        env(safe-area-inset-bottom)
-    );
-  }
-}
-
 .columns {
   display: grid;
   gap: var(--space-7);
@@ -158,8 +124,8 @@
   font-weight: 600;
 }
 
-/* Die Höhe steht fest, damit die Liste beim Umrechnen nicht springt. */
-.ingredientsHead {
+/* Überschrift mit Aktion. Die Höhe steht fest, damit die Liste beim Umrechnen nicht springt. */
+.sectionHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -168,7 +134,7 @@
   margin-bottom: var(--space-3);
 }
 
-.ingredientsHead .sectionTitle {
+.sectionHead .sectionTitle {
   margin-bottom: 0;
 }
 
@@ -200,9 +166,8 @@
   font-size: var(--text-xl);
 }
 
-.steps + .sectionTitle,
-.empty + .sectionTitle {
-  margin-top: var(--space-7);
+.notesSection {
+  margin-bottom: var(--space-7);
 }
 
 .servings {
@@ -302,11 +267,11 @@
   white-space: pre-line;
 }
 
+/* Nur Anzeige: deshalb nicht in der Farbe der Bedienelemente. */
 .rating {
   display: flex;
   gap: var(--space-1);
   margin-top: var(--space-3);
-  color: var(--color-accent);
 }
 
 .tags {

@@ -11,7 +11,7 @@
   --color-text: light-dark(#1b1e26, #e9ebf0);
   --color-text-muted: light-dark(#5c6270, #9ca2b0);
   --color-border: light-dark(#dfe2e8, #2e323c);
-  /* Rand von Eingaben: mindestens 3:1 zum Hintergrund (WCAG 1.4.11). */
+  /* Rand von Eingaben und Bedienelementen: mindestens 3:1 zum Hintergrund (WCAG 1.4.11). */
   --color-border-control: light-dark(#7f8593, #697080);
   --color-accent: light-dark(#2b4590, #9db2f2);
   --color-accent-contrast: light-dark(#ffffff, #14161b);

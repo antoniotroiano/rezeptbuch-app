@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 import button from './button.module.css'
 import styles from './ConfirmDialog.module.css'
 import { cx } from './cx'
@@ -17,7 +17,9 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
-  useEffect(() => {
+  // Layout-Effekt: Geschlossen werden muss, solange der Dialog noch im Dokument steht,
+  // sonst kehrt der Fokus nicht zum auslösenden Knopf zurück.
+  useLayoutEffect(() => {
     const element = dialog.current
     element?.showModal()
     return () => element?.close()

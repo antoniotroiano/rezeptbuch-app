@@ -5,9 +5,9 @@ import { useEffect } from 'react'
  * Der Browser gibt die Sperre beim Wechsel in den Hintergrund frei, daher wird sie
  * bei der Rückkehr neu angefordert.
  */
-export function useWakeLock(): void {
+export function useWakeLock(enabled = true): void {
   useEffect(() => {
-    if (!('wakeLock' in navigator)) return
+    if (!enabled || !('wakeLock' in navigator)) return
     let active = true
     let pending = false
     let lock: WakeLockSentinel | undefined
@@ -40,5 +40,5 @@ export function useWakeLock(): void {
       document.removeEventListener('visibilitychange', onVisibilityChange)
       if (lock) void release(lock)
     }
-  }, [])
+  }, [enabled])
 }

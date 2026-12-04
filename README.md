@@ -10,7 +10,8 @@ nur noch hier nachschlagen.
 - Rezepte schnell erfassen, nur der Titel ist Pflicht, auf Wunsch mit Foto und Link zur Quelle
 - Suchen nach Titel, Zutat oder Tag, filtern und sortieren
 - Portionen umrechnen
-- Kochmodus: ein Schritt pro Ansicht, Zutaten zum Abhaken, der Bildschirm bleibt an
+- Kochmodus: ein Schritt pro Ansicht, Zutaten zum Abhaken
+- Der Bildschirm bleibt beim Rezept und im Kochmodus an
 - AI-Import: Prompt kopieren, Rezepttext an ChatGPT oder Claude geben, Antwort einfügen
 - Backup aller Rezepte samt Fotos als Datei
 - Hell und Dunkel, offline nutzbar

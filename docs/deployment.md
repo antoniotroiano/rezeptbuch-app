@@ -22,7 +22,7 @@ Den Unterpfad übernimmt die Action von GitHub; ein anderer Repository-Name funk
 - Auf dem Handy installieren: iOS in Safari über **Teilen → Zum Home-Bildschirm**, Android in Chrome
   über **Menü → App installieren**.
 - Die installierte App einmal öffnen, dann im Flugmodus erneut starten.
-- Ein Rezept im Kochmodus öffnen: der Bildschirm bleibt an.
+- Ein Rezept öffnen, auch im Kochmodus: der Bildschirm bleibt an.
 - Bedienung am echten Gerät, was kein Emulator zeigt:
   - Antippen gibt sofort Rückmeldung, ohne grauen Blitz und ohne hängenbleibenden Hover.
   - Die Filter-Chips lassen sich seitlich wischen, ohne dass die Seite mitwandert.

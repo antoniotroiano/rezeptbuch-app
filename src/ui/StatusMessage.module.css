@@ -10,3 +10,14 @@
   /* Auch ein langes Suchwort bleibt im Bild. */
   overflow-wrap: anywhere;
 }
+
+.status h1 {
+  color: var(--color-text);
+  font-size: var(--text-xl);
+}
+
+.status a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+}
