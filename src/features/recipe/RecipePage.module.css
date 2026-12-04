@@ -151,6 +151,14 @@
   margin-bottom: var(--space-7);
 }
 
+/* So hoch wie die Köpfe mit Knopf: neben den Zutaten stehen beide Überschriften auf einer Linie. */
+.notesSection .sectionTitle {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  margin-bottom: var(--space-3);
+}
+
 .servings {
   display: flex;
   flex-wrap: wrap;

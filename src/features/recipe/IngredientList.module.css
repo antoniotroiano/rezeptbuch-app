@@ -1,3 +1,8 @@
+/* Gemessen für die Umstellung bei großer Schrift, siehe unten. */
+.group {
+  container-type: inline-size;
+}
+
 .group + .group {
   margin-top: var(--space-5);
 }
@@ -14,7 +19,11 @@
   hyphenate-limit-chars: 10 4 4;
 }
 
+/* Eine Mengenspalte für die ganze Gruppe: Alle Namen beginnen an derselben Kante. */
 .list {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
+  column-gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -22,8 +31,8 @@
 
 .item {
   display: grid;
-  grid-template-columns: minmax(5rem, max-content) 1fr;
-  gap: var(--space-3);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   padding-block: var(--space-2);
   border-bottom: 1px solid var(--color-border);
 }
@@ -33,6 +42,7 @@
 }
 
 .quantity {
+  min-width: 5rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -46,4 +56,14 @@
 
 .note {
   color: var(--color-text-muted);
+}
+
+/* Große Schrift: Neben der Menge bliebe so wenig Platz, dass Namen mitten im Wort brechen. */
+@container (width < 14rem) {
+  .list,
+  .item,
+  .quantity,
+  .name {
+    display: block;
+  }
 }
