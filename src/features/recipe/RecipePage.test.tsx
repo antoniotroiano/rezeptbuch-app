@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter } from 'react-router'
+import { createMemoryRouter, type InitialEntry } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, describe, expect, it } from 'vitest'
 import { RepositoryContext } from '../../app/repository'
@@ -12,15 +12,22 @@ import { RecipePage } from './RecipePage'
 
 afterEach(cleanup)
 
-async function openRecipe(fields: Partial<Recipe> = {}) {
+async function openRecipe(
+  fields: Partial<Recipe> = {},
+  initialEntries: InitialEntry[] = ['/rezept/a'],
+) {
   const repository = new IndexedDbRecipeRepository(crypto.randomUUID())
   const createdAt = '2026-01-01T10:00:00.000Z'
   await repository.save(
     recipeSchema.parse({ id: 'a', title: 'Dal', createdAt, updatedAt: createdAt, ...fields }),
   )
-  const router = createMemoryRouter([{ path: '/rezept/:id', element: <RecipePage /> }], {
-    initialEntries: ['/rezept/a'],
-  })
+  const router = createMemoryRouter(
+    [
+      { path: '/', element: null },
+      { path: '/rezept/:id', element: <RecipePage /> },
+    ],
+    { initialEntries, initialIndex: initialEntries.length - 1 },
+  )
   render(
     <RepositoryContext value={repository}>
       <RouterProvider router={router} />
@@ -28,7 +35,7 @@ async function openRecipe(fields: Partial<Recipe> = {}) {
   )
   const cooked = await screen.findByRole('button', { name: 'Heute gekocht' })
   const stored = async () => (await repository.get('a'))?.lastCookedAt
-  return { cooked, stored, user: userEvent.setup() }
+  return { cooked, stored, router, user: userEvent.setup() }
 }
 
 const undoButton = () => screen.queryByRole('button', { name: 'Rückgängig' })
@@ -57,6 +64,31 @@ describe('RecipePage: Heute gekocht', () => {
 
     await waitFor(async () => expect(await stored()).toBeUndefined())
     expect(screen.queryByText(/Zuletzt gekocht/)).toBeNull()
+  })
+})
+
+describe('RecipePage: zurück zur Übersicht', () => {
+  const ingredients = [{ items: [{ name: 'Linsen' }] }]
+
+  it('geht von der Liste aus im Verlauf zurück, auch nach dem Umrechnen', async () => {
+    const entry = { pathname: '/rezept/a', state: { fromLibrary: true } }
+    const { router, user } = await openRecipe({ ingredients }, ['/?vorher', entry])
+
+    await user.click(screen.getByRole('button', { name: 'Eine Portion mehr' }))
+    await user.click(screen.getByRole('link', { name: 'Rezepte' }))
+
+    // Ein neuer Eintrag „/“ hätte keine Suchangabe.
+    await waitFor(() => expect(router.state.location.search).toBe('?vorher'))
+    expect(router.state.historyAction).toBe('POP')
+  })
+
+  it('führt ohne diese Herkunft zur Übersicht', async () => {
+    const { router, user } = await openRecipe()
+
+    await user.click(screen.getByRole('link', { name: 'Rezepte' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(router.state.historyAction).toBe('PUSH')
   })
 })
 

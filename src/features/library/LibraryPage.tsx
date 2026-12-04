@@ -1,19 +1,26 @@
-import { Heart, Plus } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ArrowUpDown, Plus } from 'lucide-react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useDocumentTitle } from '../../app/useDocumentTitle'
 import { useRecipes } from '../../app/useRecipes'
 import { CATEGORIES, type Category, type Recipe } from '../../domain/recipe'
-import { filterRecipes, SORT_ORDERS, sortRecipes, type SortOrder } from '../../domain/search'
-import { collectTags } from '../../domain/tags'
+import {
+  filterRecipes,
+  isQuick,
+  SORT_ORDERS,
+  sortRecipes,
+  type SortOrder,
+} from '../../domain/search'
+import { countTags } from '../../domain/tags'
 import button from '../../ui/button.module.css'
-import chip from '../../ui/chip.module.css'
 import { cx } from '../../ui/cx'
 import form from '../../ui/form.module.css'
 import { Select } from '../../ui/Select'
 import { StatusMessage } from '../../ui/StatusMessage'
+import { FilterBar } from './FilterBar'
 import styles from './LibraryPage.module.css'
 import { RecipeCard } from './RecipeCard'
+import { loadSortOrder, saveSortOrder } from './sortPreference'
 
 const SORT_LABELS: Record<SortOrder, string> = {
   added: 'Zuletzt hinzugefügt',
@@ -26,26 +33,54 @@ interface View {
   category?: Category
   tags: string[]
   favoritesOnly: boolean
+  quickOnly: boolean
   sort: SortOrder
 }
 
-const NO_FILTER = { query: '', category: undefined, tags: [], favoritesOnly: false }
+const NO_FILTER = {
+  query: '',
+  category: undefined,
+  tags: [],
+  favoritesOnly: false,
+  quickOnly: false,
+}
 
 // Überlebt den Ausflug in ein Rezept und zurück, nicht das Neuladen.
 let rememberedView: View = { ...NO_FILTER, sort: 'added' }
+// Ebenso die Stelle in der Liste, samt der Zahl der Rezepte zu dieser Zeit.
+let rememberedPlace = { scrollY: 0, count: 0 }
+
+function useRememberedScroll(count: number) {
+  // Noch vor dem ersten Bild, damit die Liste nicht erst oben aufblitzt.
+  useLayoutEffect(() => {
+    // Neu Hinzugekommenes steht oben: dann auch dort beginnen.
+    if (count <= rememberedPlace.count) window.scrollTo(0, rememberedPlace.scrollY)
+    const remember = () => {
+      rememberedPlace = { scrollY: window.scrollY, count }
+    }
+    remember()
+    window.addEventListener('scroll', remember, { passive: true })
+    // Abgemeldet, bevor die nächste Seite die Position verschiebt.
+    return () => window.removeEventListener('scroll', remember)
+  }, [count])
+}
 
 export function LibraryPage() {
   const recipes = useRecipes()
   useDocumentTitle()
+  // Ohne Rezepte bietet der Leerzustand das Anlegen selbst an.
+  const empty = recipes.status === 'ready' && recipes.data.length === 0
 
   return (
     <>
       <div className={styles.head}>
         <h1 className={styles.heading}>Rezepte</h1>
-        <Link to="/neu" className={cx(button.button, button.primary, styles.add)}>
-          <Plus size={20} aria-hidden="true" />
-          <span className={styles.addLabel}>Neues Rezept</span>
-        </Link>
+        {!empty && (
+          <Link to="/neu" className={cx(button.button, button.primary, styles.add)}>
+            <Plus size={20} aria-hidden="true" />
+            <span className={styles.addLabel}>Neues Rezept</span>
+          </Link>
+        )}
       </div>
       {recipes.status === 'error' && (
         <StatusMessage>
@@ -53,6 +88,9 @@ export function LibraryPage() {
             Die Rezepte konnten nicht geladen werden. Blockiert der Browser den Speicher, etwa im
             privaten Modus?
           </p>
+          <button type="button" className={button.button} onClick={() => window.location.reload()}>
+            Erneut versuchen
+          </button>
         </StatusMessage>
       )}
       {recipes.status === 'ready' &&
@@ -79,7 +117,12 @@ export function LibraryPage() {
 }
 
 function Collection({ recipes }: { recipes: Recipe[] }) {
-  const [view, setView] = useState(rememberedView)
+  // Die Sortierung gilt auch nach dem Neuladen, die Filter bewusst nicht.
+  const [view, setView] = useState(() => ({
+    ...rememberedView,
+    sort: loadSortOrder() ?? rememberedView.sort,
+  }))
+  useRememberedScroll(recipes.length)
   useEffect(() => {
     rememberedView = view
   }, [view])
@@ -87,16 +130,14 @@ function Collection({ recipes }: { recipes: Recipe[] }) {
   const change = (changes: Partial<View>) => setView((current) => ({ ...current, ...changes }))
 
   // Gewählte Filter bleiben sichtbar, auch wenn kein Rezept sie mehr trägt.
-  const tags = collectTags([...recipes, view])
   const categories = CATEGORIES.filter(
     (category) =>
       category === view.category || recipes.some((recipe) => recipe.category === category),
   )
   const results = sortRecipes(filterRecipes(recipes, view), view.sort)
   const filtered = Boolean(
-    view.query || view.category || view.tags.length > 0 || view.favoritesOnly,
+    view.query || view.category || view.tags.length > 0 || view.favoritesOnly || view.quickOnly,
   )
-  const selected = new Set(view.tags.map((tag) => tag.toLowerCase()))
 
   return (
     <>
@@ -113,76 +154,54 @@ function Collection({ recipes }: { recipes: Recipe[] }) {
             // Gesucht wird schon beim Tippen; Enter räumt auf dem Handy die Tastatur weg.
             onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
           />
-          <Select
-            wrapperClassName={styles.sort}
-            aria-label="Sortierung"
-            value={view.sort}
-            onChange={(event) => change({ sort: event.target.value as SortOrder })}
-          >
-            {SORT_ORDERS.map((order) => (
-              <option key={order} value={order}>
-                {SORT_LABELS[order]}
-              </option>
-            ))}
-          </Select>
+          {/* Auf dem Handy nur ein Symbol; die Auswahl liegt unsichtbar darüber. */}
+          <div className={styles.sort} data-changed={view.sort !== 'added' || undefined}>
+            <Select
+              wrapperClassName={styles.sortField}
+              aria-label="Sortierung"
+              value={view.sort}
+              onChange={(event) => {
+                const sort = event.target.value as SortOrder
+                saveSortOrder(sort)
+                change({ sort })
+              }}
+            >
+              {SORT_ORDERS.map((order) => (
+                <option key={order} value={order}>
+                  {SORT_LABELS[order]}
+                </option>
+              ))}
+            </Select>
+            <ArrowUpDown className={styles.sortIcon} size={20} aria-hidden="true" />
+          </div>
         </div>
 
-        <ul className={cx(chip.list, styles.filters)} aria-label="Filter">
-          <li>
-            <button
-              type="button"
-              className={chip.chip}
-              aria-pressed={view.favoritesOnly}
-              onClick={() => change({ favoritesOnly: !view.favoritesOnly })}
-            >
-              <Heart size={16} aria-hidden="true" />
-              Favoriten
-            </button>
-          </li>
-          {categories.map((category) => (
-            <li key={`category-${category}`}>
-              <button
-                type="button"
-                className={chip.chip}
-                aria-pressed={view.category === category}
-                onClick={() =>
-                  change({ category: view.category === category ? undefined : category })
-                }
-              >
-                {category}
-              </button>
-            </li>
-          ))}
-          {tags.map((tag) => {
-            const active = selected.has(tag.toLowerCase())
-            return (
-              <li key={`tag-${tag}`}>
-                <button
-                  type="button"
-                  className={chip.chip}
-                  aria-pressed={active}
-                  onClick={() =>
-                    change({
-                      tags: active
-                        ? view.tags.filter((other) => other.toLowerCase() !== tag.toLowerCase())
-                        : [...view.tags, tag],
-                    })
-                  }
-                >
-                  #{tag}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        <FilterBar
+          filters={view}
+          categories={categories}
+          showQuick={view.quickOnly || recipes.some(isQuick)}
+          tags={countTags(results, view.tags)}
+          showTags={view.tags.length > 0 || recipes.some((recipe) => recipe.tags.length > 0)}
+          onChange={change}
+        />
       </search>
 
       <div className={styles.countRow}>
-        <p role="status">{filtered && `${results.length} von ${recipes.length} Rezepten`}</p>
+        {/* Die Zeile steht immer da, damit beim Filtern nichts nach unten rutscht. */}
+        <p role="status">
+          {filtered
+            ? `${results.length} von ${recipes.length} Rezepten`
+            : `${recipes.length} ${recipes.length === 1 ? 'Rezept' : 'Rezepte'}`}
+        </p>
         {/* Gewählte Chips können auf dem Handy aus dem Bild gewischt sein. */}
         {filtered && results.length > 0 && (
-          <button type="button" className={button.button} onClick={() => change(NO_FILTER)}>
-            Filter zurücksetzen
+          <button
+            type="button"
+            className={button.button}
+            aria-label="Filter zurücksetzen"
+            onClick={() => change(NO_FILTER)}
+          >
+            Zurücksetzen
           </button>
         )}
       </div>
@@ -191,18 +210,60 @@ function Collection({ recipes }: { recipes: Recipe[] }) {
         <ul className={styles.grid}>
           {results.map((recipe) => (
             <li key={recipe.id}>
-              <RecipeCard recipe={recipe} />
+              <RecipeCard recipe={recipe} showCooked={view.sort === 'cooked'} />
             </li>
           ))}
         </ul>
       ) : (
-        <StatusMessage>
-          <p>Keine Treffer.</p>
-          <button type="button" className={button.button} onClick={() => change(NO_FILTER)}>
-            Filter zurücksetzen
-          </button>
-        </StatusMessage>
+        <NoResults recipes={recipes} query={view.query} onChange={change} />
       )}
     </>
+  )
+}
+
+interface NoResultsProps {
+  recipes: Recipe[]
+  query: string
+  onChange: (changes: Partial<View>) => void
+}
+
+function NoResults({ recipes, query, onChange }: NoResultsProps) {
+  const term = query.trim()
+  // Liegt es nur an den Filtern, wäre „anlegen“ ein Weg zum doppelten Rezept.
+  const withoutFilters = term ? filterRecipes(recipes, { query }).length : 0
+  const reset = (
+    <button type="button" className={button.button} onClick={() => onChange(NO_FILTER)}>
+      Filter zurücksetzen
+    </button>
+  )
+
+  return (
+    <StatusMessage>
+      <p>{term ? `Keine Treffer für „${term}“.` : 'Keine Treffer.'}</p>
+      {withoutFilters > 0 ? (
+        <>
+          <p>
+            Ohne die Filter{' '}
+            {withoutFilters === 1 ? 'passt 1 Rezept' : `passen ${withoutFilters} Rezepte`}.
+          </p>
+          <button
+            type="button"
+            className={button.button}
+            onClick={() => onChange({ ...NO_FILTER, query })}
+          >
+            Ohne Filter suchen
+          </button>
+        </>
+      ) : term ? (
+        <div className={styles.emptyActions}>
+          <Link to="/neu" state={{ title: term }} className={cx(button.button, button.primary)}>
+            „{term}“ anlegen
+          </Link>
+          {reset}
+        </div>
+      ) : (
+        reset
+      )}
+    </StatusMessage>
   )
 }

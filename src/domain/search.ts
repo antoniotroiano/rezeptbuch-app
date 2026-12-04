@@ -6,6 +6,19 @@ export interface RecipeFilter {
   /** Ein Rezept muss alle gewählten Tags tragen. */
   tags?: string[]
   favoritesOnly?: boolean
+  quickOnly?: boolean
+}
+
+export const QUICK_MINUTES = 30
+
+/** Vorbereitung und Kochen zusammen; 0, wenn nichts davon angegeben ist. */
+export const totalMinutes = (recipe: Pick<Recipe, 'prepMinutes' | 'cookMinutes'>) =>
+  (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0)
+
+/** Ohne Zeitangabe gilt ein Rezept nicht als schnell: Unbekanntes wird nicht geraten. */
+export function isQuick(recipe: Pick<Recipe, 'prepMinutes' | 'cookMinutes'>): boolean {
+  const minutes = totalMinutes(recipe)
+  return minutes > 0 && minutes <= QUICK_MINUTES
 }
 
 const UMLAUTS: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue' }
@@ -22,13 +35,14 @@ function fold(text: string): [string, string] {
   return [stripMarks(lower), stripMarks(expanded)]
 }
 
-/** Jedes Suchwort muss in Titel, Zutaten oder Tags vorkommen. */
+/** Jedes Suchwort muss in Titel, Kategorie, Zutaten oder Tags vorkommen. */
 function matchesQuery(recipe: Recipe, query: string): boolean {
   const words = query.split(/\s+/).filter(Boolean)
   if (words.length === 0) return true
 
   const fields = [
     recipe.title,
+    recipe.category ?? '',
     ...recipe.tags,
     ...recipe.ingredients.flatMap((group) => group.items.map((item) => item.name)),
   ].map(fold)
@@ -43,10 +57,11 @@ function matchesQuery(recipe: Recipe, query: string): boolean {
 }
 
 export function filterRecipes(recipes: Recipe[], filter: RecipeFilter): Recipe[] {
-  const { query = '', category, tags = [], favoritesOnly = false } = filter
+  const { query = '', category, tags = [], favoritesOnly = false, quickOnly = false } = filter
 
   return recipes.filter((recipe) => {
     if (favoritesOnly && !recipe.favorite) return false
+    if (quickOnly && !isQuick(recipe)) return false
     if (category && recipe.category !== category) return false
     const own = new Set(recipe.tags.map((tag) => tag.toLowerCase()))
     if (!tags.every((tag) => own.has(tag.toLowerCase()))) return false

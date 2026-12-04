@@ -21,7 +21,7 @@ beforeAll(() => {
 
 afterEach(cleanup)
 
-function openEditor() {
+function openEditor(state?: { title: string }) {
   const repository = new IndexedDbRecipeRepository(crypto.randomUUID())
   const router = createMemoryRouter(
     [
@@ -39,7 +39,7 @@ function openEditor() {
         ],
       },
     ],
-    { initialEntries: ['/neu'] },
+    { initialEntries: [{ pathname: '/neu', state }] },
   )
   render(
     <RepositoryContext value={repository}>
@@ -53,6 +53,15 @@ const field = (name: string) => screen.getByRole('textbox', { name })
 const saveButton = () => screen.getByRole('button', { name: 'Speichern' })
 
 describe('EditorPage', () => {
+  it('belegt den Titel aus einer Suche ohne Treffer vor', async () => {
+    const { repository, user } = openEditor({ title: 'Linsencurry' })
+
+    await user.click(saveButton())
+
+    expect(await screen.findByText('Detailansicht')).toBeTruthy()
+    expect((await repository.list()).map((recipe) => recipe.title)).toEqual(['Linsencurry'])
+  })
+
   it('speichert ein Rezept, das nur einen Titel hat', async () => {
     const { repository, user } = openEditor()
 

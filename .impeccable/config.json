@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/ui/BlobImage.tsx"
+        ],
+        "createdAt": "2026-12-04T16:35:29.209Z",
+        "reason": "agent triage: false positive, src is set at runtime in useEffect via URL.createObjectURL; browser check during critique found 9 images, 0 broken"
+      }
+    ]
+  }
+}

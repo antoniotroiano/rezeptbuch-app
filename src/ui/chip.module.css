@@ -14,7 +14,8 @@
   min-height: var(--touch-target);
   padding: var(--space-1) var(--space-4);
   background: transparent;
-  border: 1px solid var(--color-border);
+  /* Antippbar: der Rand hebt sich wie bei Eingaben ab (3:1). */
+  border: 1px solid var(--color-border-control);
   border-radius: var(--touch-target);
   color: var(--color-text-muted);
   font-size: var(--text-sm);
@@ -34,24 +35,28 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .chip:not([aria-pressed='true']):hover {
+  .chip:not([aria-pressed='true'], [data-selected]):hover {
     border-color: var(--color-text-muted);
     color: var(--color-text);
   }
 }
 
-.chip[aria-pressed='true'] {
+.chip[aria-pressed='true'],
+.chip[data-selected] {
   background: var(--color-accent);
   border-color: var(--color-accent);
   color: var(--color-accent-contrast);
 }
 
+/* Nur Angabe, nicht antippbar: deshalb ohne Rahmen. */
 .label {
-  display: inline-block;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
   color: var(--color-text-muted);
   font-size: var(--text-xs);
   overflow-wrap: anywhere;
+}
+
+/* Wie in den Filtern; vorgelesen wird nur der Name. */
+.label::before {
+  content: '#';
+  content: '#' / '';
 }

@@ -22,3 +22,19 @@ export function addTags(tags: string[], input: string, known: string[] = []): st
 export function collectTags(recipes: { tags: string[] }[]): string[] {
   return addTags([], recipes.flatMap((recipe) => recipe.tags).join(',')).sort(collator.compare)
 }
+
+export interface TagCount {
+  tag: string
+  count: number
+}
+
+/** Die Tags dieser Rezepte mit ihrer Häufigkeit; gewählte stehen immer dabei, auch mit 0. */
+export function countTags(recipes: { tags: string[] }[], selected: string[] = []): TagCount[] {
+  return collectTags([...recipes, { tags: selected }]).map((tag) => {
+    const key = tag.toLowerCase()
+    const count = recipes.filter((recipe) =>
+      recipe.tags.some((own) => own.toLowerCase() === key),
+    ).length
+    return { tag, count }
+  })
+}

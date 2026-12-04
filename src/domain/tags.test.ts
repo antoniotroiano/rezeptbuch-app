@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addTags, collectTags } from './tags'
+import { addTags, collectTags, countTags } from './tags'
 
 describe('addTags', () => {
   it('trennt an Kommas, verwirft Doppelte und nutzt die bekannte Schreibweise', () => {
@@ -16,5 +16,17 @@ describe('collectTags', () => {
     const recipes = [{ tags: ['Zimt', 'Äpfel'] }, { tags: ['zimt', 'Brot'] }]
 
     expect(collectTags(recipes)).toEqual(['Äpfel', 'Brot', 'Zimt'])
+  })
+})
+
+describe('countTags', () => {
+  it('zählt je Rezept ohne Rücksicht auf die Schreibweise und behält gewählte Tags', () => {
+    const recipes = [{ tags: ['Zimt', 'Brot'] }, { tags: ['zimt'] }]
+
+    expect(countTags(recipes, ['ZIMT', 'vegan'])).toEqual([
+      { tag: 'Brot', count: 1 },
+      { tag: 'vegan', count: 0 },
+      { tag: 'Zimt', count: 2 },
+    ])
   })
 })

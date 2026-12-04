@@ -32,18 +32,23 @@ interface Review {
 
 interface EditorFormProps {
   existing?: Recipe
+  /** Vorbelegung für ein neues Rezept, etwa aus einer Suche ohne Treffer. */
+  initialTitle?: string
   knownTags: string[]
   review?: Review
 }
 
-export function EditorForm({ existing, knownTags, review }: EditorFormProps) {
+export function EditorForm({ existing, initialTitle, knownTags, review }: EditorFormProps) {
   const repository = useRepository()
   const navigate = useNavigate()
   const location = useLocation()
   // Beim Nachbearbeiten eines Imports benennt die Import-Seite den Tab.
   useDocumentTitle(review ? null : existing ? 'Rezept bearbeiten' : 'Neues Rezept')
 
-  const [initial] = useState(() => createDraft(existing))
+  const [initial] = useState(() => {
+    const draft = createDraft(existing)
+    return initialTitle ? { ...draft, title: initialTitle } : draft
+  })
   const [draft, setDraft] = useState(initial)
   const [initialPhoto] = useState(review?.photo)
   // undefined: Foto unverändert, null: entfernt, sonst: neues Foto.

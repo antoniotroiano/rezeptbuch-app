@@ -1,6 +1,7 @@
 import {
   Check,
   ChefHat,
+  ChevronLeft,
   CookingPot,
   ExternalLink,
   Heart,
@@ -12,8 +13,8 @@ import {
   Trash2,
   Undo2,
 } from 'lucide-react'
-import { useRef, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useRef, useState, type MouseEvent } from 'react'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useRepository } from '../../app/repository'
 import { useDocumentTitle } from '../../app/useDocumentTitle'
 import { useRecipe } from '../../app/useRecipes'
@@ -60,6 +61,7 @@ function RecipeLoader({ id }: { id: string }) {
 function RecipeDetail({ initial }: { initial: Recipe }) {
   const repository = useRepository()
   const navigate = useNavigate()
+  const location = useLocation()
   const [recipe, setRecipe] = useState(initial)
   // Die Portionen stehen in der URL: so gelten sie auch im Kochmodus und danach noch.
   const [params, setParams] = useSearchParams()
@@ -76,11 +78,13 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
   useDocumentTitle(recipe.title)
 
   const servings = parseServings(params.get(SERVINGS_PARAM), recipe.servings)
+  // `state` mitnehmen, sonst vergisst der ersetzte Eintrag, woher man kam.
+  const keepEntry = { replace: true, state: location.state as unknown }
   const setServings = (value: number) =>
-    setParams({ [SERVINGS_PARAM]: String(clampServings(value)) }, { replace: true })
+    setParams({ [SERVINGS_PARAM]: String(clampServings(value)) }, keepEntry)
 
   function resetServings() {
-    setParams({}, { replace: true })
+    setParams({}, keepEntry)
     // Der Knopf verschwindet; der Fokus bleibt bei den Portionen.
     moreButton.current?.focus()
   }
@@ -117,6 +121,15 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
     // Der Knopf „Rückgängig“ verschwindet; der Fokus soll nicht mit ihm verloren gehen.
     cookedButton.current?.focus()
     if (!(await update(undo, 'bottom'))) setUndo(undo)
+  }
+
+  // Von der Liste gekommen: im Verlauf zurück, damit dort kein doppelter Eintrag entsteht.
+  function backToLibrary(event: MouseEvent) {
+    const { fromLibrary } = (location.state ?? {}) as { fromLibrary?: boolean }
+    // Mit Zusatztaste öffnet der Link wie gewohnt in einem neuen Tab.
+    if (!fromLibrary || event.metaKey || event.ctrlKey || event.shiftKey) return
+    event.preventDefault()
+    void navigate(-1)
   }
 
   async function remove() {
@@ -167,6 +180,11 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
 
   return (
     <article className={cx(cookable && styles.withCookBar)}>
+      {/* Die installierte App hat keinen Zurück-Knopf des Browsers. */}
+      <Link to="/" className={styles.back} onClick={backToLibrary}>
+        <ChevronLeft size={20} aria-hidden="true" />
+        Rezepte
+      </Link>
       <header className={styles.header}>
         {recipe.imageId &&
           (photo ? (

@@ -2,23 +2,35 @@ import { Heart } from 'lucide-react'
 import { Link } from 'react-router'
 import { titleInitial } from '../../domain/initial'
 import type { Recipe } from '../../domain/recipe'
+import { totalMinutes } from '../../domain/search'
 import { BlobImage } from '../../ui/BlobImage'
 import chip from '../../ui/chip.module.css'
 import { cx } from '../../ui/cx'
-import { formatMinutes } from '../recipe/format'
+import { formatDate, formatMinutes } from '../recipe/format'
 import { useStoredImage } from '../recipe/useStoredImage'
 import styles from './RecipeCard.module.css'
 
 const MAX_TAGS = 3
 
-export function RecipeCard({ recipe }: { recipe: Recipe }) {
+interface RecipeCardProps {
+  recipe: Recipe
+  /** Beim Sortieren nach „Zuletzt gekocht“ muss das Datum zu sehen sein. */
+  showCooked?: boolean
+}
+
+export function RecipeCard({ recipe, showCooked }: RecipeCardProps) {
   const photo = useStoredImage(recipe.imageId)
-  const minutes = (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0)
+  const minutes = totalMinutes(recipe)
 
   return (
-    <Link to={`/rezept/${encodeURIComponent(recipe.id)}`} className={styles.card}>
+    <Link
+      to={`/rezept/${encodeURIComponent(recipe.id)}`}
+      // Das Rezept weiß so, dass „zurück“ im Verlauf die Liste ist.
+      state={{ fromLibrary: true }}
+      className={styles.card}
+    >
       {photo ? (
-        <BlobImage blob={photo} alt="" className={styles.image} />
+        <BlobImage blob={photo} alt="" className={styles.image} lazy />
       ) : recipe.imageId ? (
         // Noch beim Laden: leere Fläche, statt kurz den Buchstaben zu zeigen.
         <span className={styles.image} aria-hidden="true" />
@@ -37,6 +49,9 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
             )}
           </span>
         )}
+        {showCooked && recipe.lastCookedAt && (
+          <span className={styles.meta}>Gekocht am {formatDate(recipe.lastCookedAt)}</span>
+        )}
         {recipe.tags.length > 0 && (
           <span className={styles.tags}>
             {recipe.tags.slice(0, MAX_TAGS).map((tag) => (
@@ -44,6 +59,9 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
                 {tag}
               </span>
             ))}
+            {recipe.tags.length > MAX_TAGS && (
+              <span className={styles.moreTags}>+{recipe.tags.length - MAX_TAGS}</span>
+            )}
           </span>
         )}
       </span>

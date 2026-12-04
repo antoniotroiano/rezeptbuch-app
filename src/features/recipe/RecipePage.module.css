@@ -1,3 +1,29 @@
+/* Rückt an den Header heran, damit Titel und Zutaten kaum tiefer beginnen. */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-target);
+  margin-block: calc(-1 * var(--space-4)) var(--space-2);
+  margin-left: calc(-1 * var(--space-1));
+  padding-right: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  transition: color var(--duration) ease;
+}
+
+.back:active {
+  opacity: 0.6;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .back:hover {
+    color: var(--color-text);
+  }
+}
+
 /* Fester Platz, bevor das Foto geladen ist. Flach, damit die Zutaten früh beginnen. */
 .photo {
   display: block;

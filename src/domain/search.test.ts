@@ -46,6 +46,11 @@ describe('filterRecipes', () => {
     expect(titles({ query: 'schmor' })).toEqual(['Gulasch'])
   })
 
+  it('findet die Kategorie, die als Filter auf dem Bildschirm steht', () => {
+    expect(titles({ query: 'hauptgericht' })).toEqual(['Käsespätzle', 'Gulasch'])
+    expect(titles({ query: 'back apfel' })).toEqual(['Apfelkuchen'])
+  })
+
   it('verlangt jedes Suchwort, auch über Felder hinweg', () => {
     expect(titles({ query: 'zwiebel pasta' })).toEqual(['Käsespätzle'])
     expect(titles({ query: 'zwiebel kuchen' })).toEqual([])
@@ -63,6 +68,23 @@ describe('filterRecipes', () => {
       'Apfelkuchen',
     ])
     expect(titles({ favoritesOnly: true, query: 'gulasch' })).toEqual([])
+  })
+})
+
+describe('filterRecipes: bis 30 Min.', () => {
+  it('rechnet beide Zeiten zusammen und lässt Rezepte ohne Angabe weg', () => {
+    const list = [
+      recipe('Genau', { prepMinutes: 10, cookMinutes: 20 }),
+      recipe('Drüber', { prepMinutes: 11, cookMinutes: 20 }),
+      recipe('Nur Vorbereitung', { prepMinutes: 15 }),
+      recipe('Ohne Angabe'),
+      recipe('Null', { prepMinutes: 0, cookMinutes: 0 }),
+    ]
+
+    expect(filterRecipes(list, { quickOnly: true }).map((r) => r.title)).toEqual([
+      'Genau',
+      'Nur Vorbereitung',
+    ])
   })
 })
 
