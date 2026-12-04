@@ -1,0 +1,60 @@
+/*
+ * Design-Tokens. Jede Farbe steht genau einmal als light-dark(hell, dunkel);
+ * welche Seite gilt, entscheidet allein `color-scheme`.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Farben: warmes Off-White / Anthrazit, ein gedecktes Olivgrün als Akzent. */
+  --color-bg: light-dark(#f8f6f1, #181816);
+  --color-surface: light-dark(#fffefb, #211f1d);
+  --color-text: light-dark(#222220, #ecebe5);
+  --color-text-muted: light-dark(#66645d, #a5a299);
+  --color-border: light-dark(#e2ded4, #34322e);
+  --color-accent: light-dark(#55652f, #a9bb7a);
+  --color-accent-contrast: light-dark(#fffefb, #181816);
+  --color-danger: light-dark(#a23b2a, #e58c7c);
+  --color-backdrop: light-dark(rgb(34 34 32 / 45%), rgb(0 0 0 / 65%));
+
+  /* Schrift */
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-serif: 'Newsreader Variable', Georgia, serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.5rem;
+  --text-2xl: clamp(2rem, 1.6rem + 1.8vw, 2.75rem);
+  /* Im Kochmodus auch aus etwas Abstand lesbar. */
+  --text-cooking: clamp(1.5rem, 1.2rem + 1.6vw, 2.25rem);
+
+  /* Abstände */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+
+  /* Form und Bewegung */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --duration: 160ms;
+
+  /* Maße */
+  --content-width: 68rem;
+  --header-height: 4rem;
+  --bottom-nav-height: 3.75rem;
+  --touch-target: 44px;
+}
+
+/* Manuelle Wahl über den Umschalter; ohne Attribut gilt die Systemeinstellung. */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}

@@ -1,0 +1,48 @@
+import { Heart } from 'lucide-react'
+import { Link } from 'react-router'
+import type { Recipe } from '../../domain/recipe'
+import { BlobImage } from '../../ui/BlobImage'
+import chip from '../../ui/chip.module.css'
+import { cx } from '../../ui/cx'
+import { formatMinutes } from '../recipe/format'
+import { useStoredImage } from '../recipe/useStoredImage'
+import styles from './RecipeCard.module.css'
+
+const MAX_TAGS = 3
+
+export function RecipeCard({ recipe }: { recipe: Recipe }) {
+  const photo = useStoredImage(recipe.imageId)
+  const minutes = (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0)
+
+  return (
+    <Link to={`/rezept/${encodeURIComponent(recipe.id)}`} className={styles.card}>
+      {photo ? (
+        <BlobImage blob={photo} alt="" className={styles.image} />
+      ) : (
+        <span className={cx(styles.image, styles.placeholder)} aria-hidden="true">
+          {[...recipe.title][0]?.toUpperCase()}
+        </span>
+      )}
+      <span className={styles.body}>
+        <span className={styles.title}>{recipe.title}</span>
+        {(minutes > 0 || recipe.favorite) && (
+          <span className={styles.meta}>
+            {minutes > 0 && formatMinutes(minutes)}
+            {recipe.favorite && (
+              <Heart size={16} fill="currentColor" role="img" aria-label="Favorit" />
+            )}
+          </span>
+        )}
+        {recipe.tags.length > 0 && (
+          <span className={styles.tags}>
+            {recipe.tags.slice(0, MAX_TAGS).map((tag) => (
+              <span key={tag} className={chip.label}>
+                {tag}
+              </span>
+            ))}
+          </span>
+        )}
+      </span>
+    </Link>
+  )
+}

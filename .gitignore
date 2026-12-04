@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+*.log
+*.local
+*.tsbuildinfo
+.DS_Store
+
+# IDE und lokale Werkzeug-Einstellungen: persönlich, können Angaben aus anderen Projekten enthalten
+.idea/
+.claude/settings.local.json
+
+# Umgebungsvariablen
+.env
+.env.*

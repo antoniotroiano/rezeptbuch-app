@@ -1,0 +1,124 @@
+.shell {
+  min-height: 100dvh;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding-top: env(safe-area-inset-top);
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.headerInner,
+.main {
+  max-width: var(--content-width);
+  margin-inline: auto;
+  padding-left: max(var(--space-4), env(safe-area-inset-left));
+  padding-right: max(var(--space-4), env(safe-area-inset-right));
+}
+
+.headerInner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: var(--header-height);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  margin-right: auto;
+  color: var(--color-text);
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.nav {
+  display: flex;
+  gap: var(--space-5);
+}
+
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target);
+  border-block: 2px solid transparent;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    color var(--duration) ease,
+    border-color var(--duration) ease;
+}
+
+.navLink[aria-current='page'] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+@media (hover: hover) {
+  .navLink:hover {
+    color: var(--color-text);
+  }
+}
+
+.navIcon {
+  display: none;
+}
+
+.main {
+  padding-block: var(--space-7);
+}
+
+.main:focus {
+  outline: none;
+}
+
+/* Auf dem Handy wandert die Navigation an den unteren Rand, in Daumenreichweite. */
+@media (max-width: 40rem) {
+  .header {
+    /* Ein eigener Stacking-Kontext würde die fixierte Navigation sonst mit einschließen. */
+    z-index: auto;
+  }
+
+  .nav {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 10;
+    justify-content: space-around;
+    gap: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--color-bg);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .navLink {
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-1);
+    height: var(--bottom-nav-height);
+    border-block: 0;
+    font-size: var(--text-xs);
+  }
+
+  .navLink[aria-current='page'] {
+    color: var(--color-accent);
+  }
+
+  .navIcon {
+    display: block;
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+
+  .main {
+    padding-bottom: calc(var(--bottom-nav-height) + var(--space-7) + env(safe-area-inset-bottom));
+  }
+}

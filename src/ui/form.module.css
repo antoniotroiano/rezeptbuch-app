@@ -1,0 +1,65 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.input {
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  /* Unter 16px zoomt iOS beim Fokussieren in die Seite. */
+  font-size: var(--text-md);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+textarea.input {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.selectWrapper {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.select {
+  appearance: none;
+  /* Platz für den Pfeil, damit lange Einträge nicht darunter laufen. */
+  padding-right: calc(var(--space-7) - var(--space-1));
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.chevron {
+  position: absolute;
+  top: 50%;
+  right: var(--space-4);
+  transform: translateY(-50%);
+  color: var(--color-text-muted);
+  /* Klicks auf den Pfeil sollen das Dropdown öffnen. */
+  pointer-events: none;
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.error {
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}

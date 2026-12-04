@@ -1,0 +1,46 @@
+.heading,
+.form {
+  max-width: 44rem;
+  margin-inline: auto;
+}
+
+.heading {
+  margin-bottom: var(--space-6);
+  font-size: var(--text-2xl);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}
+
+/* Speichern bleibt auch in langen Formularen erreichbar. */
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-border);
+}
+
+.actionsError {
+  flex-basis: 100%;
+}
+
+@media (max-width: 40rem) {
+  .actions {
+    bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
+  }
+}

@@ -1,0 +1,13 @@
+.preview {
+  width: 100%;
+  max-width: 24rem;
+  max-height: 18rem;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

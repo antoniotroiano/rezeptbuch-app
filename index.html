@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f8f6f1" />
+    <meta name="apple-mobile-web-app-title" content="Rezeptbuch" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>Rezeptbuch</title>
+    <script>
+      // Gemerktes Theme vor dem ersten Rendern setzen, damit nichts aufblitzt.
+      // Schlüssel und Werte: src/features/settings/theme.ts
+      try {
+        const theme = localStorage.getItem('rezeptbuch.theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch {
+        // Ohne Zugriff auf localStorage gilt die Systemeinstellung.
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

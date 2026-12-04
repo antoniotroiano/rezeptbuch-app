@@ -1,0 +1,50 @@
+import { useEffect, useId, useRef } from 'react'
+import button from './button.module.css'
+import styles from './ConfirmDialog.module.css'
+import { cx } from './cx'
+
+interface ConfirmDialogProps {
+  title: string
+  message: string
+  confirmLabel: string
+  onConfirm: () => void
+  onCancel: () => void
+}
+
+/** Ist sichtbar, solange er gerendert wird. Der Fokus liegt zuerst auf „Abbrechen“. */
+export function ConfirmDialog(props: ConfirmDialogProps) {
+  const { title, message, confirmLabel, onConfirm, onCancel } = props
+  const dialog = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+
+  useEffect(() => {
+    const element = dialog.current
+    element?.showModal()
+    return () => element?.close()
+  }, [])
+
+  return (
+    <dialog
+      ref={dialog}
+      className={styles.dialog}
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault()
+        onCancel()
+      }}
+    >
+      <h2 id={titleId} className={styles.title}>
+        {title}
+      </h2>
+      <p className={styles.message}>{message}</p>
+      <div className={styles.actions}>
+        <button type="button" className={button.button} onClick={onCancel}>
+          Abbrechen
+        </button>
+        <button type="button" className={cx(button.button, button.danger)} onClick={onConfirm}>
+          {confirmLabel}
+        </button>
+      </div>
+    </dialog>
+  )
+}
