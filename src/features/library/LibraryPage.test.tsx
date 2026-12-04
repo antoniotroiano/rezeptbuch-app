@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter } from 'react-router'
+import { createMemoryRouter, useLocation } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { RepositoryContext } from '../../app/repository'
 import { recipeSchema } from '../../domain/recipe'
 import { createDraft } from '../../domain/recipeDraft'
@@ -14,6 +14,16 @@ import { LibraryPage } from './LibraryPage'
 
 // jsdom kann nicht scrollen und meldet das sonst bei jedem Aufruf.
 window.scrollTo = vi.fn()
+
+beforeAll(() => {
+  // jsdom kennt <dialog> nur als Element, nicht seine Methoden.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+  }
+})
 
 afterEach(() => {
   cleanup()
@@ -114,6 +124,8 @@ describe('LibraryPage: keine Treffer', () => {
     expect(screen.queryByRole('link', { name: /anlegen/ })).toBeNull()
     await user.click(button('Ohne Filter suchen')!)
     expect(screen.getByRole('link', { name: /Dal/ })).toBeTruthy()
+    // Der Knopf ist weg; der Fokus darf nicht mit ihm verschwinden.
+    expect(document.activeElement).toBe(screen.getByRole('status'))
 
     await user.clear(search)
     await user.type(search, 'Curry')
@@ -122,6 +134,12 @@ describe('LibraryPage: keine Treffer', () => {
     expect(button('Filter zurücksetzen')).toBeNull()
     await user.click(button('Suche leeren')!)
     expect(screen.getByRole('link', { name: /Brot/ })).toBeTruthy()
+    expect(document.activeElement).toBe(search)
+
+    await user.click(button('Favoriten')!)
+    await user.click(button('Filter zurücksetzen')!)
+    expect(button('Filter zurücksetzen')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('status'))
   })
 })
 
@@ -147,5 +165,71 @@ describe('LibraryPage: angefangenes Rezept', () => {
 
     expect(hint()?.textContent).toContain('Dal')
     expect(hint()?.getAttribute('href')).toBe('/neu')
+  })
+})
+
+describe('LibraryPage: „anlegen“ neben einem alten Entwurf', () => {
+  function NewPage() {
+    return <p>Editor für {(useLocation().state as { title: string }).title}</p>
+  }
+
+  async function searchWithDraft(draftTitle: string, term: string) {
+    const base = createDraft()
+    writeDraft(undefined, {
+      draft: { ...base, title: draftTitle, ingredientsText: '200 g Mehl' },
+      base,
+      photoChanged: false,
+    })
+    const repository = new IndexedDbRecipeRepository(crypto.randomUUID())
+    const createdAt = '2026-01-01T10:00:00.000Z'
+    await repository.save(
+      recipeSchema.parse({ id: 'a', title: 'Brot', createdAt, updatedAt: createdAt }),
+    )
+    const router = createMemoryRouter([
+      { path: '/', element: <LibraryPage /> },
+      { path: '/neu', element: <NewPage /> },
+    ])
+    render(
+      <RepositoryContext value={repository}>
+        <RouterProvider router={router} />
+      </RepositoryContext>,
+    )
+    const user = userEvent.setup()
+    const search = await screen.findByRole('searchbox')
+    // Die Ansicht überlebt das Verlassen der Seite, also auch den vorigen Test.
+    await user.clear(search)
+    await user.type(search, term)
+    await user.click(screen.getByRole('link', { name: `„${term}“ anlegen` }))
+    return user
+  }
+
+  const storedDraft = () => localStorage.getItem('rezeptbuch.draft.new')
+
+  it('löscht den Entwurf erst nach Rückfrage', async () => {
+    const user = await searchWithDraft('Omas Kuchen', 'Curry')
+    const dialog = () => screen.getByRole('dialog')
+    expect(dialog().textContent).toContain('„Omas Kuchen“')
+
+    await user.click(within(dialog()).getByRole('button', { name: 'Behalten' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(storedDraft()).toContain('Omas Kuchen')
+
+    await user.click(screen.getByRole('link', { name: '„Curry“ anlegen' }))
+    await user.click(within(dialog()).getByRole('button', { name: 'Verwerfen' }))
+    expect(await screen.findByText('Editor für Curry')).toBeTruthy()
+    expect(storedDraft()).toBeNull()
+  })
+
+  it('fragt auch bei einem Entwurf ohne Titel, sonst bekäme er den neuen', async () => {
+    await searchWithDraft('', 'Curry')
+
+    expect(screen.getByRole('dialog').textContent).toContain('Ein Entwurf ohne Titel')
+  })
+
+  it('führt ohne Rückfrage weiter, wenn der Entwurf genau so heißt', async () => {
+    await searchWithDraft('Curry', 'curry')
+
+    expect(await screen.findByText('Editor für curry')).toBeTruthy()
+    expect(storedDraft()).toContain('200 g Mehl')
   })
 })

@@ -6,6 +6,8 @@
   border-radius: var(--radius-md);
   color: var(--color-text);
   overscroll-behavior: contain;
+  /* Er erbt sonst die Ausrichtung der Stelle, an der er im Baum steht. */
+  text-align: start;
   transition:
     opacity var(--duration) var(--ease-out),
     transform var(--duration) var(--ease-out);

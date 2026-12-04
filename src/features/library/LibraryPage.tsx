@@ -1,6 +1,6 @@
 import { ArrowUpDown, ChevronRight, PenLine, Plus } from 'lucide-react'
-import { useEffect, useLayoutEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { useDocumentTitle } from '../../app/useDocumentTitle'
 import { useRecipes } from '../../app/useRecipes'
 import { CATEGORIES, type Category, type Recipe } from '../../domain/recipe'
@@ -13,8 +13,9 @@ import {
   type SortOrder,
 } from '../../domain/search'
 import { countTags } from '../../domain/tags'
-import { restoreDraft } from '../../storage/draftStore'
+import { removeDraft, restoreDraft } from '../../storage/draftStore'
 import button from '../../ui/button.module.css'
+import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { cx } from '../../ui/cx'
 import form from '../../ui/form.module.css'
 import { Select } from '../../ui/Select'
@@ -122,12 +123,15 @@ export function LibraryPage() {
   )
 }
 
+/** Das angefangene, noch nicht gespeicherte neue Rezept. */
+const newRecipeDraft = () => restoreDraft(undefined, createDraft())?.draft
+
 /**
  * Ein neues Rezept, das ohne Speichern oder Verwerfen verschwunden ist. Nach einem Abbruch
  * startet die App hier, nicht im Editor.
  */
 function DraftHint() {
-  const [draft] = useState(() => restoreDraft(undefined, createDraft())?.draft)
+  const [draft] = useState(newRecipeDraft)
   if (!draft) return null
 
   return (
@@ -155,6 +159,20 @@ function Collection({ recipes }: { recipes: Recipe[] }) {
 
   const change = (changes: Partial<View>) => setView((current) => ({ ...current, ...changes }))
 
+  const searchField = useRef<HTMLInputElement>(null)
+  const count = useRef<HTMLParagraphElement>(null)
+  // Der gedrückte Knopf verschwindet gleich; der Fokus soll nicht mit ihm verloren gehen. Er geht
+  // auf die Trefferzeile, weil im Suchfeld am Handy die Tastatur aufginge.
+  function reset(changes: Partial<View>) {
+    count.current?.focus()
+    change(changes)
+  }
+  // Außer bei „Suche leeren“: Dann will man gleich neu tippen.
+  function clearSearch() {
+    searchField.current?.focus()
+    change({ query: '' })
+  }
+
   // Gewählte Filter bleiben sichtbar, auch wenn kein Rezept sie mehr trägt.
   const categories = CATEGORIES.filter(
     (category) =>
@@ -171,6 +189,7 @@ function Collection({ recipes }: { recipes: Recipe[] }) {
       <search className={styles.controls}>
         <div className={styles.searchRow}>
           <input
+            ref={searchField}
             type="search"
             className={cx(form.input, styles.search)}
             aria-label="Rezepte durchsuchen"
@@ -215,7 +234,7 @@ function Collection({ recipes }: { recipes: Recipe[] }) {
 
       <div className={styles.countRow}>
         {/* Die Zeile steht immer da, damit beim Filtern nichts nach unten rutscht. */}
-        <p role="status">
+        <p ref={count} role="status" tabIndex={-1}>
           {filtered
             ? `${results.length} von ${recipes.length} Rezepten`
             : `${recipes.length} ${recipes.length === 1 ? 'Rezept' : 'Rezepte'}`}
@@ -226,7 +245,7 @@ function Collection({ recipes }: { recipes: Recipe[] }) {
             type="button"
             className={button.button}
             aria-label="Filter zurücksetzen"
-            onClick={() => change(NO_FILTER)}
+            onClick={() => reset(NO_FILTER)}
           >
             Zurücksetzen
           </button>
@@ -242,7 +261,13 @@ function Collection({ recipes }: { recipes: Recipe[] }) {
           ))}
         </ul>
       ) : (
-        <NoResults recipes={recipes} query={view.query} hasFilters={hasFilters} onChange={change} />
+        <NoResults
+          recipes={recipes}
+          query={view.query}
+          hasFilters={hasFilters}
+          onReset={reset}
+          onClearSearch={clearSearch}
+        />
       )}
     </>
   )
@@ -253,15 +278,20 @@ interface NoResultsProps {
   query: string
   /** Ob neben dem Suchwort auch Chips oder Tags gewählt sind. */
   hasFilters: boolean
-  onChange: (changes: Partial<View>) => void
+  onReset: (changes: Partial<View>) => void
+  onClearSearch: () => void
 }
 
-function NoResults({ recipes, query, hasFilters, onChange }: NoResultsProps) {
+function NoResults({ recipes, query, hasFilters, onReset, onClearSearch }: NoResultsProps) {
   const term = query.trim()
   // Liegt es nur an den Filtern, wäre „anlegen“ ein Weg zum doppelten Rezept.
   const withoutFilters = term ? filterRecipes(recipes, { query }).length : 0
-  const reset = (
-    <button type="button" className={button.button} onClick={() => onChange(NO_FILTER)}>
+  const resetButton = (
+    <button
+      type="button"
+      className={button.button}
+      onClick={hasFilters ? () => onReset(NO_FILTER) : onClearSearch}
+    >
       {hasFilters ? 'Filter zurücksetzen' : 'Suche leeren'}
     </button>
   )
@@ -279,21 +309,64 @@ function NoResults({ recipes, query, hasFilters, onChange }: NoResultsProps) {
           <button
             type="button"
             className={button.button}
-            onClick={() => onChange({ ...NO_FILTER, query })}
+            onClick={() => onReset({ ...NO_FILTER, query })}
           >
             Ohne Filter suchen
           </button>
         </>
       ) : term ? (
         <div className={styles.emptyActions}>
-          <Link to="/neu" state={{ title: term }} className={cx(button.button, button.primary)}>
-            „{term}“ anlegen
-          </Link>
-          {reset}
+          <CreateLink title={term} />
+          {resetButton}
         </div>
       ) : (
-        reset
+        resetButton
       )}
     </StatusMessage>
+  )
+}
+
+/**
+ * Legt ein Rezept mit dem gesuchten Titel an. Der Editor stellt einen angefangenen Entwurf wieder
+ * her und überginge den Titel, deshalb wird vorher gefragt.
+ */
+function CreateLink({ title }: { title: string }) {
+  const navigate = useNavigate()
+  /** Titel des Entwurfs, der weichen müsste; er kann leer sein. */
+  const [replaced, setReplaced] = useState<string>()
+  const state = { title }
+
+  function askFirst(event: MouseEvent) {
+    const draft = newRecipeDraft()
+    // Derselbe Titel: Dann ist der Entwurf genau das, was angelegt werden soll.
+    if (!draft || draft.title.trim().toLowerCase() === title.toLowerCase()) return
+    event.preventDefault()
+    setReplaced(draft.title.trim())
+  }
+
+  return (
+    <>
+      <Link
+        to="/neu"
+        state={state}
+        className={cx(button.button, button.primary)}
+        onClick={askFirst}
+      >
+        „{title}“ anlegen
+      </Link>
+      {replaced !== undefined && (
+        <ConfirmDialog
+          title="Entwurf verwerfen?"
+          message={`${replaced ? `Der Entwurf „${replaced}“` : 'Ein Entwurf ohne Titel'} ist noch nicht gespeichert und würde gelöscht.\nBehalten: Er steht oben unter „Entwurf weiterschreiben“.`}
+          confirmLabel="Verwerfen"
+          cancelLabel="Behalten"
+          onConfirm={() => {
+            removeDraft(undefined)
+            void navigate('/neu', { state })
+          }}
+          onCancel={() => setReplaced(undefined)}
+        />
+      )}
+    </>
   )
 }
