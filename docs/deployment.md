@@ -30,7 +30,9 @@ Den Unterpfad übernimmt die Action von GitHub; ein anderer Repository-Name funk
   (Einstellungen) auf die veröffentlichte App.
 - Auf iOS hat die installierte App einen eigenen Speicher, getrennt von Safari: erst installieren,
   dann Rezepte eintragen oder ein Backup einspielen.
-- Nach einem Deployment wird die neue Version im Hintergrund geladen und gilt, sobald die App einmal
-  ganz geschlossen war (alle Tabs bzw. aus der App-Übersicht gewischt).
+- Nach einem Deployment holt sich die App die neue Version selbst, beim Öffnen oder Zurückkehren,
+  und lädt sich in Übersicht oder Detailansicht neu. Im Editor, Kochmodus, Import und in den
+  Einstellungen wartet sie, bis man die Seite verlässt. Das Symbol auf dem Home-Bildschirm muss
+  dafür nicht neu angelegt werden.
 - Offline testen geht nur mit dem Build (`npm run build`, dann `npm run preview`), nicht mit
   `npm run dev`.

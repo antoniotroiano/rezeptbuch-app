@@ -33,8 +33,8 @@ Benötigt Node ≥ 22.22.
 - Vitest, ESLint, Prettier; Speicher-Tests mit `fake-indexeddb`, Komponententests mit Testing Library
   und `jsdom` (je Datei per `// @vitest-environment jsdom`)
 - TypeScript bleibt auf 6.0, solange `typescript-eslint` TypeScript 7 nicht unterstützt
-- PWA über `vite-plugin-pwa`; Icons in `public/` (Quelle `favicon.svg`). Eine neue Version wird erst
-  aktiv, wenn die App ganz geschlossen war.
+- PWA über `vite-plugin-pwa`; Icons in `public/` (Quelle `favicon.svg`). Eine neue Version lädt sich
+  selbst; neue Seiten mit ungespeicherten Eingaben in `src/app/appUpdate.ts` berücksichtigen.
 - Deployment auf GitHub Pages: [docs/deployment.md](docs/deployment.md). Die App liegt unter einem
   Unterpfad (`base` in `vite.config.ts`), auch beim lokalen Entwickeln.
 

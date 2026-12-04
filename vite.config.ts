@@ -8,12 +8,17 @@ const base = `${process.env.BASE_PATH ?? '/rezeptbuch-app'}/`
 
 export default defineConfig({
   base,
+  // Für die Anzeige in den Einstellungen; GITHUB_SHA setzt nur die Action.
+  define: {
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    __BUILD_COMMIT__: JSON.stringify(process.env.GITHUB_SHA?.slice(0, 7) ?? 'lokal'),
+  },
   plugins: [
     react(),
     VitePWA({
-      // Kein automatisches Neuladen: eine neue Version übernimmt erst, wenn die App ganz
-      // geschlossen war. So geht keine Eingabe verloren.
-      registerType: 'prompt',
+      // Eine neue Version übernimmt sofort. Wann die offene Seite neu lädt, entscheidet
+      // src/app/appUpdate.ts, damit keine Eingabe verloren geht.
+      registerType: 'autoUpdate',
       // Die Icons erfasst schon `globPatterns`, sonst stünden sie doppelt im Cache.
       includeManifestIcons: false,
       manifest: {

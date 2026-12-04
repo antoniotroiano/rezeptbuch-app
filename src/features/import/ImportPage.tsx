@@ -2,6 +2,7 @@ import { FileUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useRepository } from '../../app/repository'
+import { setUnsavedWork } from '../../app/unsavedWork'
 import { useRecipes } from '../../app/useRecipes'
 import type { Recipe } from '../../domain/recipe'
 import { collectTags } from '../../domain/tags'
@@ -51,6 +52,8 @@ export function ImportPage() {
 
   useEffect(() => {
     remembered.set(repository, state)
+    // Die App soll sich nicht neu laden, solange hier etwas Angefangenes liegt.
+    setUnsavedWork('import', state.text.trim() !== '' || state.entries.length > 0)
   }, [repository, state])
 
   const change = (changes: Partial<ImportState>) =>
@@ -110,6 +113,7 @@ export function ImportPage() {
     }
 
     remembered.delete(repository)
+    setUnsavedWork('import', false)
     const [first] = entries
     await navigate(
       entries.length === 1 && first ? `/rezept/${encodeURIComponent(first.recipe.id)}` : '/',
