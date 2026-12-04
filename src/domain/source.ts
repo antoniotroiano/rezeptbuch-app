@@ -15,6 +15,12 @@ export function normalizeUrl(input: string): string | undefined {
   return result.success ? result.data : undefined
 }
 
+/** Wie `normalizeUrl`, findet den Link aber auch in geteiltem Text („Schau mal https://…“). */
+export function findUrl(input: string): string | undefined {
+  const embedded = /https?:\/\/[^\s<>"„“]+/i.exec(input)?.[0].replace(/[.,;:!?)\]]+$/, '')
+  return normalizeUrl(input) ?? (embedded ? normalizeUrl(embedded) : undefined)
+}
+
 /** `url` muss ein gültiger Link sein, siehe `normalizeUrl`. */
 export function detectSourceType(url: string): RecipeSource['type'] {
   const host = new URL(url).hostname.toLowerCase()

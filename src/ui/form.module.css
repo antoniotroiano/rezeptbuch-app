@@ -30,6 +30,34 @@ textarea.input {
   line-height: 1.5;
 }
 
+.grow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Kopie und Eingabe liegen übereinander und müssen genau gleich umbrechen. */
+.grow::after,
+.grow > .growInput {
+  grid-area: 1 / 1;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.grow::after {
+  /* Das Leerzeichen hält auch eine noch leere letzte Zeile offen. */
+  content: attr(data-value) ' ';
+  border: 1px solid transparent;
+  visibility: hidden;
+}
+
+.grow > .growInput {
+  overflow: hidden;
+  resize: none;
+}
+
 .selectWrapper {
   position: relative;
   display: grid;

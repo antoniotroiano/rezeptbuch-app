@@ -1,13 +1,13 @@
 import { Link, useLocation, useParams } from 'react-router'
 import { useRecipe, useRecipes } from '../../app/useRecipes'
-import { collectTags } from '../../domain/tags'
+import { tagsByUse } from '../../domain/tags'
 import { StatusMessage } from '../../ui/StatusMessage'
 import { EditorForm } from './EditorForm'
 
 export function EditorPage() {
   const { id } = useParams()
   const recipes = useRecipes()
-  const knownTags = recipes.status === 'ready' ? collectTags(recipes.data) : []
+  const knownTags = recipes.status === 'ready' ? tagsByUse(recipes.data) : []
   const { title } = (useLocation().state ?? {}) as { title?: string }
 
   // `key` setzt das Formular beim Wechsel zwischen Rezepten zurück.

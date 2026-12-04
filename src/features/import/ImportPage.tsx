@@ -6,7 +6,7 @@ import { setUnsavedWork } from '../../app/unsavedWork'
 import { useDocumentTitle } from '../../app/useDocumentTitle'
 import { useRecipes } from '../../app/useRecipes'
 import type { Recipe } from '../../domain/recipe'
-import { collectTags } from '../../domain/tags'
+import { tagsByUse } from '../../domain/tags'
 import { findDuplicate } from '../../import/findDuplicate'
 import { parseImport, toRecipe } from '../../import/parseImport'
 import type { RecipeRepository } from '../../storage/RecipeRepository'
@@ -132,7 +132,7 @@ export function ImportPage() {
       <EditorForm
         key={edited.recipe.id}
         existing={edited.recipe}
-        knownTags={collectTags([...existing, ...entries.map((entry) => entry.recipe)])}
+        knownTags={tagsByUse([...existing, ...entries.map((entry) => entry.recipe)])}
         review={{
           photo: edited.photo,
           onApply: (recipe, photo) => {

@@ -1,0 +1,60 @@
+.preview {
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-text-muted);
+  list-style: none;
+  cursor: pointer;
+  transition: transform var(--duration) var(--ease-out);
+  touch-action: manipulation;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary:active {
+  transform: scale(var(--press-scale-large));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .summary:hover {
+    color: var(--color-text);
+  }
+}
+
+.chevron {
+  flex: none;
+  transition: transform var(--duration) var(--ease-out);
+}
+
+.details[open] .chevron {
+  transform: rotate(180deg);
+}
+
+.list {
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+  overflow-wrap: anywhere;
+}
+
+.steps li::marker {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

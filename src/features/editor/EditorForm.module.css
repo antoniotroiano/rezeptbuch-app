@@ -15,6 +15,112 @@
   gap: var(--space-5);
 }
 
+.restored {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* Linien statt Überschriften: Die Feldnamen sagen schon, worum es geht. */
+.group + .group,
+.group + .details {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  list-style: none;
+  cursor: pointer;
+  transition: transform var(--duration) var(--ease-out);
+  touch-action: manipulation;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary:active {
+  transform: scale(var(--press-scale-large));
+}
+
+.summaryText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.summaryTitle {
+  font-weight: 600;
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-text-muted);
+  transition: transform var(--duration) var(--ease-out);
+}
+
+.details[open] .chevron {
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .summary:hover .chevron {
+    color: var(--color-text);
+  }
+}
+
+.details[open] > .group {
+  padding-top: var(--space-4);
+}
+
+/* Drei kurze Zahlen nebeneinander; die Eingaben bleiben auf einer Höhe,
+   auch wenn nur eine Beschriftung umbricht. */
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto auto auto;
+  column-gap: var(--space-3);
+}
+
+.numbers > * {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.numbers label {
+  align-self: end;
+  line-height: 1.3;
+}
+
+.importLink {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--touch-target);
+  font-size: var(--text-sm);
+}
+
 .row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));

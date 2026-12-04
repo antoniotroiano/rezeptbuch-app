@@ -1,9 +1,10 @@
-import { ArrowUpDown, Plus } from 'lucide-react'
+import { ArrowUpDown, ChevronRight, PenLine, Plus } from 'lucide-react'
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useDocumentTitle } from '../../app/useDocumentTitle'
 import { useRecipes } from '../../app/useRecipes'
 import { CATEGORIES, type Category, type Recipe } from '../../domain/recipe'
+import { createDraft } from '../../domain/recipeDraft'
 import {
   filterRecipes,
   isQuick,
@@ -12,6 +13,7 @@ import {
   type SortOrder,
 } from '../../domain/search'
 import { countTags } from '../../domain/tags'
+import { restoreDraft } from '../../storage/draftStore'
 import button from '../../ui/button.module.css'
 import { cx } from '../../ui/cx'
 import form from '../../ui/form.module.css'
@@ -82,6 +84,7 @@ export function LibraryPage() {
           </Link>
         )}
       </div>
+      <DraftHint />
       {recipes.status === 'error' && (
         <StatusMessage>
           <p>
@@ -113,6 +116,26 @@ export function LibraryPage() {
           </StatusMessage>
         ))}
     </>
+  )
+}
+
+/**
+ * Ein neues Rezept, das ohne Speichern oder Verwerfen verschwunden ist. Nach einem Abbruch
+ * startet die App hier, nicht im Editor.
+ */
+function DraftHint() {
+  const [draft] = useState(() => restoreDraft(undefined, createDraft())?.draft)
+  if (!draft) return null
+
+  return (
+    <Link to="/neu" className={styles.draft}>
+      <PenLine size={20} aria-hidden="true" />
+      <span className={styles.draftText}>
+        <span className={styles.draftAction}>Entwurf weiterschreiben</span>
+        <span className={styles.draftTitle}>{draft.title.trim() || 'Noch ohne Titel'}</span>
+      </span>
+      <ChevronRight size={20} aria-hidden="true" />
+    </Link>
   )
 }
 

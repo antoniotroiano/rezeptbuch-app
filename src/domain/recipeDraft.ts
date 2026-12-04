@@ -1,34 +1,77 @@
+import { z } from 'zod'
 import { formatIngredientsText, parseIngredients } from './ingredientParser'
 import {
+  CATEGORIES,
   DEFAULT_SERVINGS,
   recipeSchema,
   SCHEMA_VERSION,
-  type Category,
+  SOURCE_TYPES,
   type Recipe,
-  type RecipeSource,
 } from './recipe'
-import { detectSourceType, normalizeUrl } from './source'
+import { detectSourceType, findUrl } from './source'
 import { addTags } from './tags'
 
 /** Der Stand der Eingabemaske: alles so, wie es in den Feldern steht. */
-export interface RecipeDraft {
-  title: string
-  sourceUrl: string
+export const recipeDraftSchema = z.object({
+  title: z.string(),
+  sourceUrl: z.string(),
   /** Leer heißt: aus dem Link erkennen. */
-  sourceType: RecipeSource['type'] | ''
-  sourceNote: string
-  servings: string
-  prepMinutes: string
-  cookMinutes: string
-  category: Category | ''
-  tags: string[]
+  sourceType: z.enum(['', ...SOURCE_TYPES]),
+  sourceNote: z.string(),
+  servings: z.string(),
+  prepMinutes: z.string(),
+  cookMinutes: z.string(),
+  category: z.enum(['', ...CATEGORIES]),
+  tags: z.array(z.string()),
   /** Angefangener, noch nicht übernommener Tag. */
-  tagInput: string
-  ingredientsText: string
-  stepsText: string
-  description: string
-  notes: string
-  rating: string
+  tagInput: z.string(),
+  ingredientsText: z.string(),
+  stepsText: z.string(),
+  description: z.string(),
+  notes: z.string(),
+  rating: z.string(),
+})
+
+export type RecipeDraft = z.infer<typeof recipeDraftSchema>
+
+const draftKeys = recipeDraftSchema.keyof().options
+
+const sameValue = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+export const sameDraft = (a: RecipeDraft, b: RecipeDraft) =>
+  draftKeys.every((key) => sameValue(a[key], b[key]))
+
+/** Die Angaben, die zum Erfassen nicht nötig sind und im Editor eingeklappt liegen. */
+const DETAIL_FIELDS = [
+  'servings',
+  'prepMinutes',
+  'cookMinutes',
+  'category',
+  'rating',
+  'tags',
+  'tagInput',
+  'description',
+  'sourceType',
+  'sourceNote',
+] as const satisfies readonly (keyof RecipeDraft)[]
+
+/** Steht in den Details etwas anderes als in einem leeren Formular? */
+export function hasDetails(draft: RecipeDraft): boolean {
+  const empty = createDraft()
+  return DETAIL_FIELDS.some((key) => !sameValue(draft[key], empty[key]))
+}
+
+/**
+ * Holt einen gesicherten Entwurf auf den heutigen Stand: Was seit `base` getippt wurde, gilt;
+ * alle anderen Felder kommen aus `current`, damit ein inzwischen geändertes Rezept nicht
+ * mit alten Werten überschrieben wird.
+ */
+export function mergeDraft(draft: RecipeDraft, base: RecipeDraft, current: RecipeDraft) {
+  const untouched = draftKeys.filter((key) => sameValue(draft[key], base[key]))
+  return {
+    ...draft,
+    ...Object.fromEntries(untouched.map((key) => [key, current[key]])),
+  } as RecipeDraft
 }
 
 export type DraftField = 'title' | 'sourceUrl' | 'servings' | 'prepMinutes' | 'cookMinutes'
@@ -36,12 +79,40 @@ export type DraftErrors = Partial<Record<DraftField, string>>
 
 const STEP_MARKER = /^(?:\d+[.)]|[-–—*•])\s+/
 
-/** Ein Schritt pro Zeile; mitkopierte Nummern und Aufzählungszeichen fallen weg. */
+const HASHTAGS_ONLY = /^(?:#[\p{L}\p{N}_]+\s*)+$/u
+const STARTS_LOWERCASE = /^\p{Ll}/u
+
+/** Zeilen wie „#pasta #foodie“ aus mitkopierten Bildunterschriften. */
+export const isHashtagLine = (line: string) => HASHTAGS_ONLY.test(line.trim())
+
+/**
+ * Ein Schritt pro Zeile; mitkopierte Nummern, Aufzählungszeichen und Hashtag-Zeilen fallen weg.
+ * Zusammengefügt wird nur, was eindeutig zusammengehört: eine Zeile nach „:“ oder „,“ und eine,
+ * die klein weitergeht. Eine Leerzeile trennt immer.
+ */
 export function parseSteps(text: string): string[] {
-  return text
-    .split(/\r?\n/)
-    .map((line) => line.trim().replace(STEP_MARKER, '').trim())
-    .filter(Boolean)
+  const steps: string[] = []
+  let open = false
+
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim()
+    if (!line) open = false
+    if (!line || isHashtagLine(line)) continue
+
+    const step = line.replace(STEP_MARKER, '').trim()
+    if (!step) continue
+
+    const previous = open ? steps.at(-1) : undefined
+    const continues =
+      previous !== undefined &&
+      step === line &&
+      (/[:,]$/.test(previous) || STARTS_LOWERCASE.test(step))
+    if (continues) steps[steps.length - 1] = `${previous} ${step}`
+    else steps.push(step)
+    open = true
+  }
+
+  return steps
 }
 
 const formatStepsText = (steps: string[]) => steps.join('\n\n')
@@ -71,12 +142,32 @@ export function createDraft(recipe?: Recipe): RecipeDraft {
   }
 }
 
-/** Leer ergibt `undefined`, alles außer einer ganzen Zahl ab `min` ergibt `null`. */
-function readInteger(input: string, min: number): number | undefined | null {
+const SERVINGS =
+  /^(?:(?:ca\.?|für)\s*)?(\d+)\s*(?:personen|person|portionen|portion|pers\.?|stück)?$/i
+const DURATION =
+  /^(?:ca\.?\s*)?(?:(\d+(?:[.,]\d+)?)\s*(?:stunden?|std\.?|h))?\s*(?:(\d+)\s*(?:minuten?|min\.?|m)?)?$/i
+const CLOCK = /^(\d+):([0-5]\d)$/
+
+const wholeFrom = (number: number, min: number) =>
+  Number.isSafeInteger(number) && number >= min ? number : null
+
+/** Auch „4 Personen“. Leer ergibt `undefined`, Unverständliches `null`. */
+export function readServings(input: string): number | undefined | null {
   const value = input.trim()
   if (!value) return undefined
-  const number = Number(value)
-  return /^\d+$/.test(value) && Number.isSafeInteger(number) && number >= min ? number : null
+  const match = SERVINGS.exec(value)
+  return match ? wholeFrom(Number(match[1]), 1) : null
+}
+
+/** Minuten, auch aus „1 Std 30“, „1,5 h“ oder „1:30“. */
+export function readMinutes(input: string): number | undefined | null {
+  const value = input.trim()
+  if (!value) return undefined
+  const clock = CLOCK.exec(value)
+  const [, hours, minutes] = clock ?? DURATION.exec(value) ?? []
+  if (hours === undefined && minutes === undefined) return null
+  const total = Number(hours?.replace(',', '.') ?? 0) * 60 + Number(minutes ?? 0)
+  return wholeFrom(Math.round(total), 0)
 }
 
 interface BuildContext {
@@ -96,14 +187,14 @@ export function buildRecipe(draft: RecipeDraft, { existing, id, now }: BuildCont
   if (!title) errors.title = 'Bitte einen Titel eingeben.'
 
   const rawUrl = draft.sourceUrl.trim()
-  const url = rawUrl ? normalizeUrl(rawUrl) : undefined
+  const url = rawUrl ? findUrl(rawUrl) : undefined
   if (rawUrl && !url) errors.sourceUrl = 'Das ist kein gültiger Link.'
 
-  const servings = readInteger(draft.servings, 1)
+  const servings = readServings(draft.servings)
   if (servings === null) errors.servings = 'Bitte eine ganze Zahl ab 1 eingeben.'
-  const prepMinutes = readInteger(draft.prepMinutes, 0)
+  const prepMinutes = readMinutes(draft.prepMinutes)
   if (prepMinutes === null) errors.prepMinutes = 'Bitte ganze Minuten eingeben.'
-  const cookMinutes = readInteger(draft.cookMinutes, 0)
+  const cookMinutes = readMinutes(draft.cookMinutes)
   if (cookMinutes === null) errors.cookMinutes = 'Bitte ganze Minuten eingeben.'
 
   if (Object.keys(errors).length > 0) return { ok: false, errors }

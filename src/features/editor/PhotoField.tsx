@@ -1,4 +1,4 @@
-import { ImagePlus, Trash2 } from 'lucide-react'
+import { ImagePlus, Trash2, Undo2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { BlobImage } from '../../ui/BlobImage'
 import button from '../../ui/button.module.css'
@@ -14,10 +14,12 @@ interface PhotoFieldProps {
   onBusyChange: (busy: boolean) => void
   onSelect: (photo: Blob) => void
   onRemove: () => void
+  /** Gesetzt, solange sich ein entferntes Foto zurückholen lässt. */
+  onUndo?: () => void
 }
 
 export function PhotoField(props: PhotoFieldProps) {
-  const { photo, hasPhoto, busy, onBusyChange, onSelect, onRemove } = props
+  const { photo, hasPhoto, busy, onBusyChange, onSelect, onRemove, onUndo } = props
   const input = useRef<HTMLInputElement>(null)
   const latest = useRef(0)
   const [error, setError] = useState<string>()
@@ -71,6 +73,12 @@ export function PhotoField(props: PhotoFieldProps) {
           >
             <Trash2 size={18} aria-hidden="true" />
             Entfernen
+          </button>
+        )}
+        {onUndo && !hasPhoto && !busy && (
+          <button type="button" className={button.button} onClick={onUndo}>
+            <Undo2 size={18} aria-hidden="true" />
+            Foto zurückholen
           </button>
         )}
       </div>

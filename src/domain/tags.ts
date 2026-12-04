@@ -38,3 +38,10 @@ export function countTags(recipes: { tags: string[] }[], selected: string[] = []
     return { tag, count }
   })
 }
+
+/** Alle vergebenen Tags, die häufigsten zuerst: die Reihenfolge der Vorschläge. */
+export function tagsByUse(recipes: { tags: string[] }[]): string[] {
+  return countTags(recipes)
+    .sort((a, b) => b.count - a.count)
+    .map(({ tag }) => tag)
+}

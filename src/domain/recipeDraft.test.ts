@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { recipeSchema, type Recipe } from './recipe'
-import { buildRecipe, createDraft, parseSteps, type RecipeDraft } from './recipeDraft'
+import {
+  buildRecipe,
+  createDraft,
+  hasDetails,
+  mergeDraft,
+  parseSteps,
+  readMinutes,
+  readServings,
+  type RecipeDraft,
+} from './recipeDraft'
 
 const NOW = '2026-05-05T12:00:00.000Z'
 const CREATED = '2026-01-01T10:00:00.000Z'
@@ -105,5 +114,74 @@ describe('parseSteps', () => {
     const text = '1. Mehl sieben\n\n2) Eier dazu\n- Rühren\n1.5 Stunden ruhen'
 
     expect(parseSteps(text)).toEqual(['Mehl sieben', 'Eier dazu', 'Rühren', '1.5 Stunden ruhen'])
+  })
+
+  it('fügt nur eindeutig Zusammengehöriges zusammen und lässt Hashtag-Zeilen weg', () => {
+    const text =
+      'Für die Füllung:\nQuark rühren,\nZucker dazu und\nkalt stellen.\n\nbacken\n#kuchen #lecker'
+
+    expect(parseSteps(text)).toEqual([
+      'Für die Füllung: Quark rühren, Zucker dazu und kalt stellen.',
+      'backen',
+    ])
+  })
+})
+
+describe('Zahlen und Links aus geteiltem Text', () => {
+  it.each([
+    ['4 Personen', 4],
+    ['ca. 12 Stück', 12],
+    ['4-6', null],
+    ['0', null],
+  ])('Portionen „%s“', (input, expected) => {
+    expect(readServings(input)).toBe(expected)
+  })
+
+  it.each([
+    ['45 Min.', 45],
+    ['1 Std', 60],
+    ['1 Std 30 Minuten', 90],
+    ['1,5 h', 90],
+    ['1:15', 75],
+    ['1,5', null],
+    ['über Nacht', null],
+  ])('Dauer „%s“', (input, expected) => {
+    expect(readMinutes(input)).toBe(expected)
+  })
+
+  it('nimmt den Link aus dem Text und speichert die gelesenen Zahlen', () => {
+    const recipe = built({
+      title: 'a',
+      sourceUrl: 'Schau mal (https://instagram.com/reel/abc).',
+      servings: '2 Portionen',
+      cookMinutes: '1 Std',
+    })
+
+    expect(recipe.source?.url).toBe('https://instagram.com/reel/abc')
+    expect(recipe).toMatchObject({ servings: 2, cookMinutes: 60 })
+  })
+})
+
+describe('mergeDraft', () => {
+  it('behält Getipptes und übernimmt sonst den heutigen Stand', () => {
+    const base = createDraft()
+    const draft = { ...base, notes: 'weniger Salz', tags: ['schnell'] }
+    const current = { ...base, notes: 'anders', title: 'Inzwischen umbenannt' }
+
+    expect(mergeDraft(draft, base, current)).toEqual({
+      ...current,
+      notes: 'weniger Salz',
+      tags: ['schnell'],
+    })
+  })
+})
+
+describe('hasDetails', () => {
+  it('zählt nur Angaben aus dem eingeklappten Block', () => {
+    const empty = createDraft()
+
+    expect(hasDetails({ ...empty, title: 'Dal', stepsText: 'Kochen', notes: 'gut' })).toBe(false)
+    expect(hasDetails({ ...empty, tags: ['schnell'] })).toBe(true)
+    expect(hasDetails({ ...empty, servings: '2' })).toBe(true)
   })
 })

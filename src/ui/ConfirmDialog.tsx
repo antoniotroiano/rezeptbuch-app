@@ -7,13 +7,15 @@ interface ConfirmDialogProps {
   title: string
   message: string
   confirmLabel: string
+  /** Wo „Abbrechen“ missverständlich wäre. */
+  cancelLabel?: string
   onConfirm: () => void
   onCancel: () => void
 }
 
-/** Ist sichtbar, solange er gerendert wird. Der Fokus liegt zuerst auf „Abbrechen“. */
+/** Ist sichtbar, solange er gerendert wird. Der Fokus liegt zuerst auf dem Knopf, der nichts ändert. */
 export function ConfirmDialog(props: ConfirmDialogProps) {
-  const { title, message, confirmLabel, onConfirm, onCancel } = props
+  const { title, message, confirmLabel, cancelLabel = 'Abbrechen', onConfirm, onCancel } = props
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -41,7 +43,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
       <p className={styles.message}>{message}</p>
       <div className={styles.actions}>
         <button type="button" className={button.button} onClick={onCancel}>
-          Abbrechen
+          {cancelLabel}
         </button>
         <button type="button" className={cx(button.button, button.danger)} onClick={onConfirm}>
           {confirmLabel}

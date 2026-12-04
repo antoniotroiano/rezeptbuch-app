@@ -7,13 +7,18 @@ import { RouterProvider } from 'react-router/dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RepositoryContext } from '../../app/repository'
 import { recipeSchema } from '../../domain/recipe'
+import { createDraft } from '../../domain/recipeDraft'
+import { writeDraft } from '../../storage/draftStore'
 import { IndexedDbRecipeRepository } from '../../storage/IndexedDbRecipeRepository'
 import { LibraryPage } from './LibraryPage'
 
 // jsdom kann nicht scrollen und meldet das sonst bei jedem Aufruf.
 window.scrollTo = vi.fn()
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+})
 
 const button = (name: string | RegExp) => screen.queryByRole('button', { name })
 
@@ -114,5 +119,30 @@ describe('LibraryPage: keine Treffer', () => {
     await user.type(search, 'Curry')
     expect(screen.getByRole('link', { name: '„Curry“ anlegen' })).toBeTruthy()
     await user.clear(search)
+  })
+})
+
+describe('LibraryPage: angefangenes Rezept', () => {
+  it('führt zum Entwurf, solange einer gesichert ist', () => {
+    const open = () => {
+      const router = createMemoryRouter([{ path: '/', element: <LibraryPage /> }])
+      render(
+        <RepositoryContext value={new IndexedDbRecipeRepository(crypto.randomUUID())}>
+          <RouterProvider router={router} />
+        </RepositoryContext>,
+      )
+    }
+    const hint = () => screen.queryByRole('link', { name: /Entwurf weiterschreiben/ })
+
+    open()
+    expect(hint()).toBeNull()
+
+    cleanup()
+    const base = createDraft()
+    writeDraft(undefined, { draft: { ...base, title: 'Dal' }, base, photoChanged: false })
+    open()
+
+    expect(hint()?.textContent).toContain('Dal')
+    expect(hint()?.getAttribute('href')).toBe('/neu')
   })
 })

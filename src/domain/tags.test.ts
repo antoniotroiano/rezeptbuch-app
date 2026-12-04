@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addTags, collectTags, countTags } from './tags'
+import { addTags, collectTags, countTags, tagsByUse } from './tags'
 
 describe('addTags', () => {
   it('trennt an Kommas, verwirft Doppelte und nutzt die bekannte Schreibweise', () => {
@@ -28,5 +28,13 @@ describe('countTags', () => {
       { tag: 'vegan', count: 0 },
       { tag: 'Zimt', count: 2 },
     ])
+  })
+})
+
+describe('tagsByUse', () => {
+  it('stellt häufige Tags voran, bei Gleichstand alphabetisch', () => {
+    const recipes = [{ tags: ['vegan', 'Pasta'] }, { tags: ['Pasta', 'Brot'] }]
+
+    expect(tagsByUse(recipes)).toEqual(['Pasta', 'Brot', 'vegan'])
   })
 })

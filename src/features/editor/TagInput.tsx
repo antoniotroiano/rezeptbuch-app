@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { addTags } from '../../domain/tags'
 import chip from '../../ui/chip.module.css'
 import { Field } from '../../ui/Field'
@@ -14,6 +15,9 @@ interface TagInputProps {
 }
 
 export function TagInput({ tags, input, known, onChange }: TagInputProps) {
+  const field = useRef<HTMLInputElement>(null)
+  // Erst bei Gebrauch zeigen; danach bleiben, damit beim Verlassen nichts verrutscht.
+  const [used, setUsed] = useState(false)
   const selected = new Set(tags.map((tag) => tag.toLowerCase()))
   const query = input.trim().toLowerCase()
   const suggestions = known
@@ -28,7 +32,9 @@ export function TagInput({ tags, input, known, onChange }: TagInputProps) {
         {(control) => (
           <input
             {...control}
+            ref={field}
             value={input}
+            onFocus={() => setUsed(true)}
             autoCapitalize="none"
             enterKeyHint="enter"
             onChange={(event) => {
@@ -54,12 +60,14 @@ export function TagInput({ tags, input, known, onChange }: TagInputProps) {
                 type="button"
                 className={chip.chip}
                 aria-label={`Tag ${tag} entfernen`}
-                onClick={() =>
+                onClick={(event) => {
                   onChange(
                     tags.filter((other) => other !== tag),
                     input,
                   )
-                }
+                  // Per Tastatur verschwände mit dem Knopf auch der Fokus.
+                  if (event.detail === 0) field.current?.focus()
+                }}
               >
                 {tag}
                 <X size={16} aria-hidden="true" />
@@ -68,13 +76,22 @@ export function TagInput({ tags, input, known, onChange }: TagInputProps) {
           ))}
         </ul>
       )}
-      {suggestions.length > 0 && (
+      {used && suggestions.length > 0 && (
         <div className={styles.suggestions}>
           <span className={styles.caption}>Vorschläge</span>
           <ul className={chip.list}>
             {suggestions.map((tag) => (
               <li key={tag}>
-                <button type="button" className={chip.chip} onClick={() => commit(tag)}>
+                <button
+                  type="button"
+                  className={chip.chip}
+                  // Antippen soll die Handytastatur nicht schließen.
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={(event) => {
+                    commit(tag)
+                    if (event.detail === 0) field.current?.focus()
+                  }}
+                >
                   + {tag}
                 </button>
               </li>
