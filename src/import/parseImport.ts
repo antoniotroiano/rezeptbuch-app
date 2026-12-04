@@ -2,7 +2,16 @@ import type { z } from 'zod'
 import { recipeSchema, type Recipe } from '../domain/recipe'
 import { importRecipeSchema, type ImportedRecipe } from './importSchema'
 
-export type ImportResult = { ok: true; recipes: ImportedRecipe[] } | { ok: false; errors: string[] }
+export type ImportResult =
+  | {
+      ok: true
+      recipes: ImportedRecipe[]
+      /** Stellen in `recipes`, bei denen die Antwort keine Portionen nannte. */
+      withoutServings?: number[]
+      /** Meldungen zu Rezepten, die nicht übernommen werden konnten. */
+      rejected?: string[]
+    }
+  | { ok: false; errors: string[] }
 
 // So beginnt ein Rezept-JSON. Klammern im Fließtext („[1]“) fallen damit heraus.
 const JSON_START = /\{\s*["}]|\[\s*[{\]]/g
@@ -52,6 +61,20 @@ function extractJson(text: string): { values: unknown[] } | { error: string } {
   }
 
   return values.length > 0 ? { values } : { error: 'Kein JSON gefunden.' }
+}
+
+const STARTS_TYPOGRAPHIC = /[{[]\s*(?:\{\s*)?[“”„]/
+
+/** Handy-Tastaturen und Messenger machen aus geraden Anführungszeichen gern „ “. */
+function readJson(text: string) {
+  const json = extractJson(text)
+  if (!('error' in json) || !STARTS_TYPOGRAPHIC.test(text)) return json
+  // Ersetzt wird nur, wenn kein gerades Zeichen dasteht: Sonst träfe es auch Text in Werten.
+  if (!text.includes('"')) {
+    const repaired = extractJson(text.replace(/[“”„]/g, '"'))
+    if (!('error' in repaired)) return repaired
+  }
+  return { error: 'Im JSON stehen Anführungszeichen wie „ “ statt gerader (").' }
 }
 
 const isBlank = (value: unknown) =>
@@ -138,13 +161,21 @@ function describeProblem(issue: z.core.$ZodIssue): string {
   }
 }
 
-function describeIssue(issue: z.core.$ZodIssue, groupCount: number, recipe?: number): string {
+function describeIssue(issue: z.core.$ZodIssue, groupCount: number, recipe?: string): string {
   const { where, what } = describePath(issue.path, groupCount)
-  const places = [...(recipe ? [`Rezept ${recipe}`] : []), ...where]
+  const places = [...(recipe ? [recipe] : []), ...where]
   // Ohne Feldnamen ist die Stelle selbst gemeint: „Schritt 2 ist kein Text“.
   const subject = what || places.pop() || 'Eintrag'
   const prefix = places.length > 0 ? `${places.join(', ')}: ` : ''
   return `${prefix}${subject} ${describeProblem(issue)}`
+}
+
+/** „Rezept 2 („Kuchen“)“, damit man es in der Antwort wiederfindet. */
+function nameRecipe(entry: unknown, index: number) {
+  const title = (entry as { title?: unknown } | null)?.title
+  return typeof title === 'string'
+    ? `Rezept ${index + 1} („${title.trim()}“)`
+    : `Rezept ${index + 1}`
 }
 
 const countGroups = (value: unknown) => {
@@ -154,25 +185,38 @@ const countGroups = (value: unknown) => {
 
 /** Liest ein Rezept oder mehrere aus dem, was die AI geantwortet hat. */
 export function parseImport(text: string): ImportResult {
-  const json = extractJson(text)
+  const json = readJson(text)
   if ('error' in json) return { ok: false, errors: [json.error] }
 
   const entries = json.values.flat()
   if (entries.length === 0) return { ok: false, errors: ['Im JSON steht kein Rezept.'] }
 
   const recipes: ImportedRecipe[] = []
+  const withoutServings: number[] = []
   const errors: string[] = []
   entries.forEach((entry, index) => {
     const cleaned = dropBlanks(entry)
     const result = importRecipeSchema.safeParse(cleaned, { reportInput: true })
-    if (result.success) return recipes.push(result.data)
-    const number = entries.length > 1 ? index + 1 : undefined
+    if (result.success) {
+      if ((cleaned as { servings?: unknown }).servings === undefined) {
+        withoutServings.push(recipes.length)
+      }
+      recipes.push(result.data)
+      return
+    }
+    const name = entries.length > 1 ? nameRecipe(cleaned, index) : undefined
     errors.push(
-      ...result.error.issues.map((issue) => describeIssue(issue, countGroups(cleaned), number)),
+      ...result.error.issues.map((issue) => describeIssue(issue, countGroups(cleaned), name)),
     )
   })
 
-  return errors.length > 0 ? { ok: false, errors } : { ok: true, recipes }
+  if (recipes.length === 0) return { ok: false, errors }
+  return {
+    ok: true,
+    recipes,
+    ...(withoutServings.length > 0 && { withoutServings }),
+    ...(errors.length > 0 && { rejected: errors }),
+  }
 }
 
 /** Ergänzt, was nur die App weiß. */

@@ -1,23 +1,12 @@
-import { Check, Copy } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { AI_PROMPT } from '../../import/aiPrompt'
-import button from '../../ui/button.module.css'
-import form from '../../ui/form.module.css'
+import { cx } from '../../ui/cx'
+import { CopyButton } from './CopyButton'
 import styles from './ImportPage.module.css'
 
 export function PromptSection() {
-  const [status, setStatus] = useState<'copied' | 'failed'>()
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(AI_PROMPT)
-      setStatus('copied')
-    } catch (error) {
-      // Ohne HTTPS oder ohne Erlaubnis gibt es keine Zwischenablage.
-      console.error(error)
-      setStatus('failed')
-    }
-  }
+  const [open, setOpen] = useState(false)
 
   return (
     <section className={styles.section} aria-labelledby="prompt-heading">
@@ -25,30 +14,30 @@ export function PromptSection() {
         1. Prompt kopieren
       </h2>
       <p>
-        Füge ihn in ChatGPT oder Claude ein und gib Rezepttext, Link-Inhalt, Transkript oder
-        Screenshot dazu.
+        Füge ihn in ChatGPT oder Claude ein und gib Rezepttext, Transkript oder Screenshot dazu.
+        Einen bloßen Link kann die AI oft nicht lesen.
       </p>
-      <div className={styles.actions}>
-        <button type="button" className={button.button} onClick={() => void copy()}>
-          {status === 'copied' ? (
-            <Check size={18} aria-hidden="true" />
-          ) : (
-            <Copy size={18} aria-hidden="true" />
-          )}
-          Prompt kopieren
-        </button>
-        <p className={styles.status} role="status">
-          {status === 'copied' && 'Kopiert.'}
-        </p>
-      </div>
-      {status === 'failed' && (
-        <p className={form.error} role="alert">
-          Kopieren nicht möglich. Bitte den Text unten markieren und selbst kopieren.
-        </p>
-      )}
-      <pre className={styles.prompt} tabIndex={0} role="region" aria-label="Prompt-Text">
-        {AI_PROMPT}
-      </pre>
+      <CopyButton
+        text={AI_PROMPT}
+        label="Prompt kopieren"
+        failedMessage="Kopieren nicht möglich. Bitte den Text unten markieren und selbst kopieren."
+        // Dann muss der Text zum Markieren dastehen.
+        onFail={() => setOpen(true)}
+      />
+      <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+        <summary className={styles.summary}>
+          Prompt ansehen
+          <ChevronDown className={styles.chevron} size={18} aria-hidden="true" />
+        </summary>
+        <pre
+          className={cx(styles.prompt, styles.mono)}
+          tabIndex={0}
+          role="region"
+          aria-label="Prompt-Text"
+        >
+          {AI_PROMPT}
+        </pre>
+      </details>
     </section>
   )
 }

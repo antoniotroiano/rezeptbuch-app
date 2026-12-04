@@ -11,7 +11,7 @@ function recipes(input: unknown) {
 
 function errors(input: unknown) {
   const result = parseImport(typeof input === 'string' ? input : JSON.stringify(input))
-  return result.ok ? [] : result.errors
+  return result.ok ? (result.rejected ?? []) : result.errors
 }
 
 describe('parseImport', () => {
@@ -89,7 +89,40 @@ Guten Appetit [sehr lecker]!`
       ingredients: [{ items: [{ name: 'Mehl' }] }, { items: [{ amount: 2 }] }],
     }
 
-    expect(errors([minimal, broken])).toEqual(['Rezept 2, Zutatengruppe 2, Zutat 1: Name fehlt'])
+    expect(errors([minimal, broken])).toEqual([
+      'Rezept 2 („Kuchen“), Zutatengruppe 2, Zutat 1: Name fehlt',
+    ])
+  })
+
+  it('übernimmt die lesbaren Rezepte und nennt die abgelehnten', () => {
+    const result = parseImport(JSON.stringify([minimal, { servings: 2 }, { title: 'Salat' }]))
+
+    expect(result).toMatchObject({
+      ok: true,
+      recipes: [{ title: 'Suppe' }, { title: 'Salat' }],
+      rejected: ['Rezept 2: Titel fehlt'],
+    })
+  })
+
+  it('merkt sich, wo keine Portionen genannt waren', () => {
+    const result = parseImport(
+      JSON.stringify([{ servings: 2 }, { ...minimal, servings: 2 }, { title: 'Salat' }]),
+    )
+
+    // Gezählt wird in den übernommenen Rezepten, nicht in der Antwort.
+    expect(result).toMatchObject({ withoutServings: [1] })
+  })
+
+  it('liest JSON mit typografischen Anführungszeichen', () => {
+    expect(recipes('{“title”: “Suppe”, „tags“: [„warm“]}')).toMatchObject([
+      { title: 'Suppe', tags: ['warm'] },
+    ])
+  })
+
+  it('verändert dabei keine Texte, sondern benennt das Problem', () => {
+    expect(errors('{“title”: “Suppe „Omas Art“”}')[0]).toMatch(/Anführungszeichen/)
+    expect(errors('{“title”: "Suppe"}')[0]).toMatch(/Anführungszeichen/)
+    expect(recipes('{"title": "Suppe „Omas Art“"}')[0]?.title).toBe('Suppe „Omas Art“')
   })
 
   it('behandelt null und leere Texte wie fehlende Felder', () => {

@@ -4,13 +4,27 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { RepositoryContext } from '../../app/repository'
 import { recipeSchema } from '../../domain/recipe'
+import { AI_PROMPT } from '../../import/aiPrompt'
 import { IndexedDbRecipeRepository } from '../../storage/IndexedDbRecipeRepository'
 import { ImportPage } from './ImportPage'
 
-afterEach(cleanup)
+beforeAll(() => {
+  // jsdom kennt keine modalen Dialoge.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '')
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open')
+  }
+})
+
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+})
 
 async function openImport(storedTitle?: string) {
   const repository = new IndexedDbRecipeRepository(crypto.randomUUID())
@@ -35,9 +49,9 @@ async function openImport(storedTitle?: string) {
   )
   const user = userEvent.setup()
   const preview = async (json: string) => {
-    await user.click(screen.getByRole('textbox', { name: 'JSON' }))
+    await user.clear(screen.getByRole('textbox', { name: 'Antwort der AI' }))
     await user.paste(json)
-    await user.click(screen.getByRole('button', { name: 'Vorschau anzeigen' }))
+    await user.click(screen.getByRole('button', { name: /^Vorschau/ }))
   }
   return { repository, user, preview }
 }
@@ -101,5 +115,73 @@ describe('ImportPage', () => {
     expect(await repository.list()).toMatchObject([
       { title: 'Tomatensuppe', ingredients: [{ items: [{ name: 'Salz' }] }] },
     ])
+  })
+
+  it('fragt, bevor eine neue Vorschau Verworfenes zurückholt', async () => {
+    const { user, preview } = await openImport()
+    await preview('[{"title": "Suppe"}, {"title": "Salat"}]')
+    await user.click(screen.getAllByRole('button', { name: 'Verwerfen' })[0]!)
+
+    await preview('[{"title": "Brot"}]')
+    await user.click(button('Behalten'))
+
+    expect(screen.getByRole('article', { name: 'Salat' })).toBeTruthy()
+    expect(screen.queryByRole('article', { name: 'Brot' })).toBeNull()
+
+    await user.click(button('Vorschau neu erstellen'))
+    await user.click(button('Ersetzen'))
+
+    expect(screen.getByRole('article', { name: 'Brot' })).toBeTruthy()
+    expect(screen.queryByRole('article', { name: 'Salat' })).toBeNull()
+  })
+
+  it('holt Verworfenes zurück', async () => {
+    const { user, preview } = await openImport()
+    await preview('{"title": "Suppe"}')
+
+    await user.click(button('Verwerfen'))
+    expect(screen.queryByRole('button', { name: 'Rezept speichern' })).toBeNull()
+    await user.click(button('Rückgängig'))
+
+    expect(screen.getByRole('article', { name: 'Suppe' })).toBeTruthy()
+  })
+
+  it('behält die Vorschau bei einem Fehlversuch', async () => {
+    const { preview } = await openImport()
+    await preview('{"title": "Suppe"}')
+
+    await preview('kein JSON')
+
+    expect(screen.getByRole('alert').textContent).toContain('Kein JSON gefunden')
+    expect(screen.getByRole('article', { name: 'Suppe' })).toBeTruthy()
+  })
+
+  it('stellt den Import nach einem Neuladen wieder her', async () => {
+    const first = await openImport()
+    await first.preview('[{"title": "Suppe"}, {"title": "Salat"}]')
+    await first.user.click(screen.getAllByRole('button', { name: 'Verwerfen' })[0]!)
+    cleanup()
+
+    // Ein neues Repository: Im Arbeitsspeicher ist nichts mehr.
+    await openImport()
+
+    expect(screen.getByRole('article', { name: 'Salat' })).toBeTruthy()
+    expect(screen.queryByRole('article', { name: 'Suppe' })).toBeNull()
+    expect(button('Rückgängig')).toBeTruthy()
+  })
+
+  it('importiert nicht das Beispiel aus dem noch kopierten Prompt', async () => {
+    const { user } = await openImport()
+    await navigator.clipboard.writeText(AI_PROMPT)
+
+    await user.click(button('Aus Zwischenablage einfügen'))
+
+    expect(screen.getByRole('alert').textContent).toContain('noch der Prompt')
+    expect(screen.queryByRole('article')).toBeNull()
+
+    await navigator.clipboard.writeText('{"title": "Suppe"}')
+    await user.click(button('Aus Zwischenablage einfügen'))
+
+    expect(await screen.findByRole('article', { name: 'Suppe' })).toBeTruthy()
   })
 })

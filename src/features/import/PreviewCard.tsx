@@ -1,4 +1,4 @@
-import { Pencil, X } from 'lucide-react'
+import { ChevronDown, Files, Pencil, TriangleAlert, X } from 'lucide-react'
 import { useId } from 'react'
 import { Link } from 'react-router'
 import type { Recipe } from '../../domain/recipe'
@@ -18,8 +18,11 @@ export interface DuplicateHint extends Duplicate<Recipe> {
 }
 
 interface PreviewCardProps {
+  id: string
   recipe: Recipe
   photo?: Blob
+  photoLost: boolean
+  servingsAssumed: boolean
   duplicate?: DuplicateHint
   open: boolean
   disabled: boolean
@@ -27,25 +30,45 @@ interface PreviewCardProps {
   onRemove: () => void
 }
 
+/** Nur der Rechnername; die volle Adresse samt Anhängseln steht im Link selbst. */
+const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, '')
+
 export function PreviewCard(props: PreviewCardProps) {
-  const { recipe, photo, duplicate, open, disabled, onEdit, onRemove } = props
+  const { id, recipe, photo, duplicate, open, disabled, onEdit, onRemove } = props
   const titleId = useId()
-  const { source } = recipe
+  const { source, servings } = recipe
+
+  const ingredientCount = recipe.ingredients.reduce((sum, group) => sum + group.items.length, 0)
+  const stepCount = recipe.steps.length
+  const contents = [
+    ingredientCount === 0
+      ? 'Keine Zutaten'
+      : `${ingredientCount} ${ingredientCount === 1 ? 'Zutat' : 'Zutaten'}`,
+    stepCount === 0 ? 'Keine Schritte' : `${stepCount} ${stepCount === 1 ? 'Schritt' : 'Schritte'}`,
+  ].join(' · ')
 
   const facts = [
     recipe.category,
-    `${recipe.servings} ${recipe.servings === 1 ? 'Portion' : 'Portionen'}`,
+    props.servingsAssumed
+      ? `${servings} Portionen (angenommen)`
+      : `${servings} ${servings === 1 ? 'Portion' : 'Portionen'}`,
     recipe.prepMinutes !== undefined && `Vorbereitung ${formatMinutes(recipe.prepMinutes)}`,
     recipe.cookMinutes !== undefined && `Kochen ${formatMinutes(recipe.cookMinutes)}`,
   ].filter(Boolean)
 
   return (
-    <article className={styles.card} aria-labelledby={titleId}>
+    <article id={id} className={styles.card} aria-labelledby={titleId} tabIndex={-1}>
       {photo && <BlobImage blob={photo} alt="" className={styles.photo} />}
       <h3 id={titleId} className={styles.cardTitle}>
         {recipe.title}
       </h3>
       <p className={styles.muted}>{facts.join(' · ')}</p>
+      {props.photoLost && (
+        <p className={styles.muted}>
+          Das gewählte Foto ist nach dem Neuladen nicht mehr da. Bitte unter „Bearbeiten“ neu
+          wählen.
+        </p>
+      )}
       {recipe.description && <p>{recipe.description}</p>}
       {recipe.tags.length > 0 && (
         <ul className={chip.list} aria-label="Tags">
@@ -63,8 +86,14 @@ export function PreviewCard(props: PreviewCardProps) {
           {source.url && (
             <>
               {', '}
-              <a href={source.url} target="_blank" rel="noopener noreferrer">
-                {source.url}
+              <a
+                className={styles.sourceLink}
+                href={source.url}
+                title={source.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {hostOf(source.url)}
               </a>
             </>
           )}
@@ -72,50 +101,62 @@ export function PreviewCard(props: PreviewCardProps) {
       )}
 
       {duplicate && (
-        <p className={styles.duplicate}>
-          {duplicate.stored ? (
-            <>
-              Vielleicht schon vorhanden:{' '}
-              <Link to={`/rezept/${encodeURIComponent(duplicate.match.id)}`}>
-                {duplicate.match.title}
-              </Link>
-            </>
-          ) : (
-            'Kommt in diesem Import doppelt vor'
-          )}{' '}
-          ({duplicate.reason === 'link' ? 'gleicher Link' : 'gleicher Titel'}).
-        </p>
+        <div className={styles.duplicate}>
+          <Files size={18} aria-hidden="true" />
+          <p>
+            {duplicate.stored ? (
+              <>
+                Vielleicht schon vorhanden:{' '}
+                <Link to={`/rezept/${encodeURIComponent(duplicate.match.id)}`}>
+                  {duplicate.match.title}
+                </Link>
+              </>
+            ) : (
+              'Kommt in diesem Import doppelt vor'
+            )}{' '}
+            ({duplicate.reason === 'link' ? 'gleicher Link' : 'gleicher Titel'}).
+          </p>
+        </div>
       )}
 
       <details open={open}>
-        <summary className={styles.summary}>Zutaten und Zubereitung</summary>
-        <div className={styles.details}>
-          {recipe.ingredients.length > 0 ? (
-            <IngredientList groups={recipe.ingredients} />
-          ) : (
-            <p className={styles.muted}>Keine Zutaten.</p>
+        <summary className={styles.summary}>
+          {(ingredientCount === 0 || stepCount === 0) && (
+            <TriangleAlert size={18} aria-hidden="true" />
           )}
-          {recipe.steps.length > 0 ? (
+          {contents}
+          <ChevronDown className={styles.chevron} size={18} aria-hidden="true" />
+        </summary>
+        <div className={styles.details}>
+          {recipe.ingredients.length > 0 && (
+            <IngredientList groups={recipe.ingredients} headingLevel={4} />
+          )}
+          {stepCount > 0 && (
             <ol className={styles.steps}>
               {recipe.steps.map((step, index) => (
                 <li key={index}>{step}</li>
               ))}
             </ol>
-          ) : (
-            <p className={styles.muted}>Keine Schritte.</p>
           )}
           {recipe.notes && <p className={styles.notes}>Notizen: {recipe.notes}</p>}
         </div>
       </details>
 
       <div className={styles.actions}>
-        <button type="button" className={button.button} disabled={disabled} onClick={onEdit}>
+        <button
+          type="button"
+          className={button.button}
+          aria-describedby={titleId}
+          disabled={disabled}
+          onClick={onEdit}
+        >
           <Pencil size={18} aria-hidden="true" />
           Bearbeiten
         </button>
         <button
           type="button"
           className={cx(button.button, button.danger)}
+          aria-describedby={titleId}
           disabled={disabled}
           onClick={onRemove}
         >

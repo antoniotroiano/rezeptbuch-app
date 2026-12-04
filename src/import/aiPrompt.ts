@@ -1,4 +1,4 @@
-import { CATEGORIES, DEFAULT_SERVINGS, SOURCE_TYPES } from '../domain/recipe'
+import { CATEGORIES, SOURCE_TYPES } from '../domain/recipe'
 import type { ImportedRecipe } from './importSchema'
 
 /** Beispiel im Prompt. Ein Test stellt sicher, dass der Import es unverändert annimmt. */
@@ -37,7 +37,7 @@ export const AI_PROMPT = `Du bist ein sorgfältiger Rezept-Assistent. Wandle das
 Felder eines Rezepts (nur "title" ist Pflicht):
 - title: Name des Gerichts
 - description: ein bis zwei Sätze
-- servings: Portionen als ganze Zahl ab 1 (ohne Angabe: ${DEFAULT_SERVINGS})
+- servings: Portionen als ganze Zahl ab 1
 - prepMinutes, cookMinutes: Vorbereitungs- und Koch-/Backzeit in ganzen Minuten
 - ingredients: Liste von Zutatengruppen, jede mit "items" und optional "name" (z. B. Teig, Füllung). Gibt es keine Abschnitte, nimm genau eine Gruppe ohne Namen.
 - je Zutat: name (Pflicht), amount (Zahl größer 0), amountMax (nur bei Bereichen wie 2-3), unit (z. B. g, kg, ml, l, TL, EL, Prise), note (Zusatz wie "gehackt" oder "nach Geschmack")

@@ -294,7 +294,8 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
                 inputMode="url"
                 enterKeyHint="next"
                 onKeyDown={focusNext}
-                placeholder="https://www.instagram.com/reel/…"
+                // Beim Nachbearbeiten sähen Beispiele wie importierter Inhalt aus.
+                placeholder={review ? undefined : 'https://www.instagram.com/reel/…'}
                 value={draft.sourceUrl}
                 onChange={(event) => set('sourceUrl', event.target.value)}
                 onBlur={tidyLink}
@@ -318,7 +319,7 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
               <GrowingTextarea
                 {...control}
                 rows={8}
-                placeholder={'200 g Mehl\n1/2 TL Salz\nPfeffer nach Geschmack'}
+                placeholder={review ? undefined : '200 g Mehl\n1/2 TL Salz\nPfeffer nach Geschmack'}
                 value={draft.ingredientsText}
                 onChange={(event) => set('ingredientsText', event.target.value)}
               />
@@ -345,7 +346,7 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
               <GrowingTextarea
                 {...control}
                 rows={3}
-                placeholder="z. B. weniger Salz"
+                placeholder={review ? undefined : 'z. B. weniger Salz'}
                 value={draft.notes}
                 onChange={(event) => set('notes', event.target.value)}
               />
@@ -500,7 +501,7 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
                 {(control) => (
                   <input
                     {...control}
-                    placeholder="z. B. Buchtitel, Seite"
+                    placeholder={review ? undefined : 'z. B. Buchtitel, Seite'}
                     value={draft.sourceNote}
                     onChange={(event) => set('sourceNote', event.target.value)}
                   />
