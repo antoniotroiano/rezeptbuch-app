@@ -132,7 +132,7 @@ src/
 
 ## Design-Richtlinien
 - Editorial-Stil wie ein modernes Kochmagazin: viel Weißraum, klare Typo-Hierarchie (Serif-Titel, Sans-UI), dezente Linien statt schwerer Schatten
-- Neutrale Palette (warmes Off-White / tiefes Anthrazit) + **eine** gedeckte Akzentfarbe (z. B. Olive/Salbei oder Terrakotta); keine Pastell-/Verspieltheit
+- Palette „Tinte“: kühles Papierweiß / blaugraues Anthrazit + **eine** Akzentfarbe, Tintenblau (Werte in `src/styles/tokens.css`); kein Creme, Grün oder Orange/Terrakotta; keine Pastell-/Verspieltheit
 - Abgerundete, aber zurückhaltende Ecken (6–10 px), ruhige Mikro-Animationen (≤200 ms), `prefers-reduced-motion` respektieren
 - Mobile-first; Touch-Ziele ≥ 44 px; Light/Dark über `prefers-color-scheme` + Umschalter (in localStorage gemerkt)
 - Barrierefreiheit: ausreichende Kontraste, sichtbarer Fokus, semantisches HTML

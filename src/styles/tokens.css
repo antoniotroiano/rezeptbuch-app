@@ -5,18 +5,18 @@
 :root {
   color-scheme: light dark;
 
-  /* Farben: warmes Off-White / Anthrazit, ein gedecktes Olivgrün als Akzent. */
-  --color-bg: light-dark(#f8f6f1, #181816);
-  --color-surface: light-dark(#fffefb, #211f1d);
-  --color-text: light-dark(#222220, #ecebe5);
-  --color-text-muted: light-dark(#66645d, #a5a299);
-  --color-border: light-dark(#e2ded4, #34322e);
+  /* Farben: kühles Papierweiß / blaugraues Anthrazit, Tintenblau als Akzent. */
+  --color-bg: light-dark(#f6f7f9, #14161b);
+  --color-surface: light-dark(#ffffff, #1c1f26);
+  --color-text: light-dark(#1b1e26, #e9ebf0);
+  --color-text-muted: light-dark(#5c6270, #9ca2b0);
+  --color-border: light-dark(#dfe2e8, #2e323c);
   /* Rand von Eingaben: mindestens 3:1 zum Hintergrund (WCAG 1.4.11). */
-  --color-border-control: light-dark(#8a877d, #706d65);
-  --color-accent: light-dark(#55652f, #a9bb7a);
-  --color-accent-contrast: light-dark(#fffefb, #181816);
+  --color-border-control: light-dark(#7f8593, #697080);
+  --color-accent: light-dark(#2b4590, #9db2f2);
+  --color-accent-contrast: light-dark(#ffffff, #14161b);
   --color-danger: light-dark(#a23b2a, #e58c7c);
-  --color-backdrop: light-dark(rgb(34 34 32 / 45%), rgb(0 0 0 / 65%));
+  --color-backdrop: light-dark(rgb(27 30 38 / 45%), rgb(0 0 0 / 65%));
 
   /* Schrift */
   --font-sans: 'Inter Variable', system-ui, sans-serif;

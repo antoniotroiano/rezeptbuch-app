@@ -28,8 +28,8 @@ export default defineConfig({
         lang: 'de',
         display: 'standalone',
         // Wie --color-bg (hell) in tokens.css.
-        background_color: '#f8f6f1',
-        theme_color: '#f8f6f1',
+        background_color: '#f6f7f9',
+        theme_color: '#f6f7f9',
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },

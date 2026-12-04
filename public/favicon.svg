@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#55652f"/>
+  <rect width="512" height="512" rx="112" fill="#2b4590"/>
   <!-- Aufgeschlagenes Buch; bleibt innerhalb der sicheren Zone für „maskable“. -->
-  <g fill="none" stroke="#f8f6f1" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+  <g fill="none" stroke="#f6f7f9" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
     <path d="M256 178C220 148 166 140 112 152v204c54-12 108-4 144 26 36-30 90-38 144-26V152c-54-12-108-4-144 26Z"/>
     <path d="M256 178v204"/>
   </g>
