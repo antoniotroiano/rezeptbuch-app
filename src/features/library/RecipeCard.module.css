@@ -69,3 +69,36 @@
   flex-wrap: wrap;
   gap: var(--space-1);
 }
+
+/* Auf dem Handy eine kompakte Zeile: kleines Bild links, Angaben rechts daneben. */
+@media (max-width: 40rem) {
+  .card {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .image {
+    flex: none;
+    width: var(--thumbnail-size);
+    height: var(--thumbnail-size);
+    aspect-ratio: 1;
+    border-radius: var(--radius-sm);
+  }
+
+  .placeholder {
+    border: 1px solid var(--color-border);
+  }
+
+  .body {
+    flex: 1;
+    min-width: 0;
+    gap: var(--space-1);
+    padding: 0;
+  }
+
+  .title {
+    -webkit-line-clamp: 2;
+  }
+}

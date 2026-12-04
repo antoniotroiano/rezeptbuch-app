@@ -6,7 +6,7 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--safe-top);
   background: var(--color-bg);
   border-bottom: 1px solid var(--color-border);
 }
@@ -83,9 +83,10 @@
 
 /* Auf dem Handy wandert die Navigation an den unteren Rand, in Daumenreichweite. */
 @media (max-width: 40rem) {
+  /* Fest und deckend statt haftend: so zeichnet iOS den oberen Rand eher nicht weich. */
   .header {
-    /* Ein eigener Stacking-Kontext würde die fixierte Navigation sonst mit einschließen. */
-    z-index: auto;
+    position: fixed;
+    inset: 0 0 auto 0;
   }
 
   .nav {
@@ -119,6 +120,8 @@
   }
 
   .main {
+    /* Platz für den fest stehenden Header samt Trennlinie. */
+    padding-top: calc(var(--safe-top) + var(--header-height) + 1px + var(--space-7));
     padding-bottom: calc(var(--bottom-nav-height) + var(--space-7) + env(safe-area-inset-bottom));
   }
 }

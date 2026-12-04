@@ -175,7 +175,7 @@ Jedes Paket ist in sich abgeschlossen und endet mit grünen Tests, erfolgreichem
 - [x] Paket 1: Fundament
 - [x] Paket 2: Kern-App
 - [x] Paket 3: AI-Import & Backup
-- [x] Paket 4: Kochmodus, PWA & Deployment (Veröffentlichen und Handy-Test stehen aus, siehe [deployment.md](../deployment.md))
+- [x] Paket 4: Kochmodus, PWA & Deployment (veröffentlicht; Handy-Test steht aus, siehe [deployment.md](../deployment.md))
 - [ ] Paket 5: Design-Feinschliff
 
 ### Paket 1: Fundament

@@ -48,6 +48,22 @@
   --header-height: 4rem;
   --bottom-nav-height: 3.75rem;
   --touch-target: 44px;
+  --thumbnail-size: 5.5rem;
+
+  /* Abstand nach oben, unter dem Inhalte ungestört lesbar sind (Notch, Statusleiste). */
+  --safe-top: env(safe-area-inset-top);
+}
+
+/*
+ * Als installierte App legt iOS ab Version 26 einen Weichzeichner über den oberen Rand, der unter
+ * die Statusleiste reicht. `-webkit-touch-callout` kennt nur iOS.
+ */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    :root {
+      --safe-top: calc(env(safe-area-inset-top) + var(--space-4));
+    }
+  }
 }
 
 /* Manuelle Wahl über den Umschalter; ohne Attribut gilt die Systemeinstellung. */

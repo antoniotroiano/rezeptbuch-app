@@ -73,8 +73,10 @@
     white-space: nowrap;
   }
 
-  /* Platz, damit der Knopf die letzte Karte nicht verdeckt. */
   .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    /* Platz, damit der Knopf die letzte Karte nicht verdeckt. */
     padding-bottom: var(--space-7);
   }
 }
