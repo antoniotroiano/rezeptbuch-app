@@ -1,67 +1,119 @@
-/* Festes Format: Der Platz steht schon, bevor das Foto geladen ist. */
+/* Fester Platz, bevor das Foto geladen ist. Flach, damit die Zutaten früh beginnen. */
 .photo {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  max-height: 28rem;
-  margin-bottom: var(--space-6);
+  height: clamp(8rem, 22svh, 14rem);
+  margin-bottom: var(--space-5);
   object-fit: cover;
   background: var(--color-surface);
   border-radius: var(--radius-md);
+}
+
+.intro {
+  min-width: 0;
 }
 
 .title {
   font-size: var(--text-2xl);
 }
 
-.description {
-  max-width: 44rem;
-  margin-top: var(--space-3);
-  color: var(--color-text-muted);
-  font-size: var(--text-lg);
-  overflow-wrap: anywhere;
-  white-space: pre-line;
+/* Breit genug: Foto neben statt über dem Titel. */
+@media (min-width: 40rem) {
+  .header {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: flex-start;
+    gap: var(--space-6);
+  }
+
+  .header .photo {
+    flex: none;
+    width: 18rem;
+    height: 12rem;
+    margin-bottom: 0;
+  }
+
+  .intro {
+    flex: 1;
+  }
+
+  /* Auf breiten Seiten bleibt das Herz bei den Angaben statt am fernen Rand. */
+  .header .facts {
+    flex: 0 1 auto;
+  }
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
 }
 
 .facts {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-5);
-  margin: var(--space-4) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   font-size: var(--text-sm);
 }
 
-.rating {
-  display: flex;
-  gap: var(--space-1);
-  margin-top: var(--space-2);
+.facts:empty {
+  display: none;
+}
+
+.meta .favorite {
+  flex: none;
+  padding: 0;
+}
+
+.meta .favorite[aria-pressed='true'] {
+  border-color: var(--color-accent);
   color: var(--color-accent);
 }
 
-.tags {
-  margin-top: var(--space-3);
+.cookBar {
+  margin-top: var(--space-4);
 }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: var(--space-5);
-}
+/* Auf dem Handy bleibt der Kochmodus über der unteren Navigation stehen (siehe Layout). */
+@media (max-width: 40rem) {
+  .cookBar {
+    position: fixed;
+    inset: auto 0 calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 1px) 0;
+    z-index: 9;
+    margin: 0;
+    padding: var(--space-2) max(var(--space-4), env(safe-area-inset-right)) var(--space-2)
+      max(var(--space-4), env(safe-area-inset-left));
+    background: var(--color-bg);
+    border-top: 1px solid var(--color-border);
+  }
 
-.cooked {
-  margin-top: var(--space-2);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  .cookBar .cookLink {
+    display: flex;
+  }
+
+  .withCookBar {
+    padding-bottom: calc(var(--touch-target) + 2 * var(--space-2));
+  }
+
+  /* Fokussierte Elemente dürfen nicht unter der Leiste landen. */
+  :global(html):has(.cookBar) {
+    scroll-padding-bottom: calc(
+      var(--bottom-nav-height) + var(--touch-target) + 2 * var(--space-3) +
+        env(safe-area-inset-bottom)
+    );
+  }
 }
 
 .columns {
   display: grid;
   gap: var(--space-7);
-  margin-top: var(--space-6);
-  padding-top: var(--space-6);
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
   border-top: 1px solid var(--color-border);
 }
 
@@ -69,9 +121,51 @@
   min-width: 0;
 }
 
+/* Beim Kochen aus Armlänge lesbar. */
+.ingredients,
+.steps,
+.notes {
+  font-size: var(--text-lg);
+}
+
+.ingredients h3 {
+  font-weight: 600;
+}
+
+/* Die Höhe steht fest, damit die Liste beim Umrechnen nicht springt. */
+.ingredientsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  margin-bottom: var(--space-3);
+}
+
+.ingredientsHead .sectionTitle {
+  margin-bottom: 0;
+}
+
 @media (min-width: 52rem) {
   .columns {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  /* Die Zutaten bleiben neben den Schritten stehen; zu lange Listen scrollen selbst. */
+  .columns > .ingredients {
+    position: sticky;
+    top: calc(var(--safe-top) + var(--header-height) + var(--space-3));
+    align-self: start;
+    max-height: calc(100dvh - var(--safe-top) - var(--header-height) - 2 * var(--space-3));
+    /* Platz für Fokusringe, die der Scrollbereich sonst abschneidet. */
+    margin: calc(-1 * var(--space-1));
+    padding: var(--space-1) var(--space-1) var(--space-8);
+    overflow-y: auto;
+    /*
+     * Läuft unten aus, wenn noch mehr folgt. Passt die Liste oder ist sie zu Ende gescrollt,
+     * liegt dort nur der Innenabstand.
+     */
+    mask-image: linear-gradient(to top, transparent, #000 var(--space-8));
   }
 }
 
@@ -101,10 +195,12 @@
 .steps {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-5);
+  max-width: 65ch;
   margin: 0;
   padding-left: var(--space-5);
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .steps li {
@@ -115,7 +211,7 @@
 .steps li::marker {
   color: var(--color-accent);
   font-family: var(--font-serif);
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
 }
 
 .empty {
@@ -123,13 +219,99 @@
 }
 
 .notes {
+  max-width: 65ch;
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
 
-.source {
+/* Statt der Spalten, wenn noch nichts zu kochen ist. */
+.blank {
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.blankActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.blankActions + .sectionTitle {
   margin-top: var(--space-7);
+}
+
+.footer {
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.cooked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* Eingetragen ist ein Ergebnis, kein gesperrter Knopf: deshalb nicht ausgegraut. */
+.cooked .cookedButton[aria-disabled='true'] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  opacity: 1;
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.description {
+  max-width: 44rem;
+  margin-top: var(--space-6);
+  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.rating {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  color: var(--color-accent);
+}
+
+.tags {
+  margin-top: var(--space-3);
+}
+
+.details {
+  margin-top: var(--space-3);
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
+}
+
+.manage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+/* Abgesetzt von den alltäglichen Aktionen. */
+.delete {
+  margin-left: auto;
+}
+
+/* Auf dem Handy passt nicht alles in eine Zeile: dann sichtbar getrennt darunter. */
+@media (max-width: 40rem) {
+  .delete {
+    flex-basis: 100%;
+    margin-top: var(--space-2);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-border);
+  }
 }

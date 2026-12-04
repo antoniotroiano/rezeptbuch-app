@@ -2,3 +2,5 @@ dist
 coverage
 package-lock.json
 docs
+.impeccable/hook.cache.json
+.impeccable/critique/

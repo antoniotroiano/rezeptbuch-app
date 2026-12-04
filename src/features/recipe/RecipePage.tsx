@@ -1,4 +1,5 @@
 import {
+  Check,
   ChefHat,
   CookingPot,
   ExternalLink,
@@ -6,8 +7,10 @@ import {
   Minus,
   Pencil,
   Plus,
+  RotateCcw,
   Star,
   Trash2,
+  Undo2,
 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
@@ -61,9 +64,14 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
   // Die Portionen stehen in der URL: so gelten sie auch im Kochmodus und danach noch.
   const [params, setParams] = useSearchParams()
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [error, setError] = useState<string>()
+  // Die Meldung erscheint dort, wo die Aktion ausgelöst wurde.
+  const [error, setError] = useState<{ at: 'top' | 'bottom'; message: string }>()
   // Zwei schnelle Klicks dürfen sich nicht gegenseitig überschreiben.
   const latest = useRef(initial)
+  // Der Stand vor „Heute gekocht“, solange die Seite offen ist.
+  const [undo, setUndo] = useState<Pick<Recipe, 'lastCookedAt'>>()
+  const cookedButton = useRef<HTMLButtonElement>(null)
+  const moreButton = useRef<HTMLButtonElement>(null)
   const photo = useStoredImage(recipe.imageId)
   useDocumentTitle(recipe.title)
 
@@ -71,7 +79,14 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
   const setServings = (value: number) =>
     setParams({ [SERVINGS_PARAM]: String(clampServings(value)) }, { replace: true })
 
-  async function update(changes: Partial<Recipe>) {
+  function resetServings() {
+    setParams({}, { replace: true })
+    // Der Knopf verschwindet; der Fokus bleibt bei den Portionen.
+    moreButton.current?.focus()
+  }
+
+  /** Liefert, ob die Änderung gespeichert wurde. */
+  async function update(changes: Partial<Recipe>, at: 'top' | 'bottom') {
     const previous = latest.current
     const next = { ...previous, ...changes }
     latest.current = next
@@ -79,12 +94,29 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
     setError(undefined)
     try {
       await repository.save(next)
+      return true
     } catch (cause) {
       console.error(cause)
       latest.current = previous
       setRecipe(previous)
-      setError('Die Änderung konnte nicht gespeichert werden.')
+      setError({ at, message: 'Die Änderung konnte nicht gespeichert werden.' })
+      return false
     }
+  }
+
+  async function markCooked() {
+    // Ein zweiter Tipp würde den gemerkten Stand mit dem von heute überschreiben.
+    if (undo) return
+    setUndo({ lastCookedAt: latest.current.lastCookedAt })
+    if (!(await update({ lastCookedAt: new Date().toISOString() }, 'bottom'))) setUndo(undefined)
+  }
+
+  async function undoCooked() {
+    if (!undo) return
+    setUndo(undefined)
+    // Der Knopf „Rückgängig“ verschwindet; der Fokus soll nicht mit ihm verloren gehen.
+    cookedButton.current?.focus()
+    if (!(await update(undo, 'bottom'))) setUndo(undo)
   }
 
   async function remove() {
@@ -94,177 +126,260 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
       await navigate('/', { replace: true })
     } catch (cause) {
       console.error(cause)
-      setError('Das Rezept konnte nicht gelöscht werden.')
+      setError({ at: 'bottom', message: 'Das Rezept konnte nicht gelöscht werden.' })
     }
   }
 
-  const total = (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0)
-  const facts = [
-    recipe.category,
-    recipe.prepMinutes !== undefined && `Vorbereitung ${formatMinutes(recipe.prepMinutes)}`,
-    recipe.cookMinutes !== undefined && `Kochen ${formatMinutes(recipe.cookMinutes)}`,
-    recipe.prepMinutes && recipe.cookMinutes ? `Gesamt ${formatMinutes(total)}` : undefined,
-  ].filter((fact): fact is string => Boolean(fact))
+  // Oben nur die Dauer zum Entscheiden; die Aufteilung steht unten.
+  const { prepMinutes, cookMinutes } = recipe
+  const times = [
+    prepMinutes !== undefined && `Vorbereitung ${formatMinutes(prepMinutes)}`,
+    cookMinutes !== undefined && `Kochen ${formatMinutes(cookMinutes)}`,
+  ].filter((time): time is string => Boolean(time))
+  const total =
+    prepMinutes && cookMinutes ? `Gesamt ${formatMinutes(prepMinutes + cookMinutes)}` : undefined
+  const facts = [recipe.category, ...(total ? [total] : times)].filter((fact): fact is string =>
+    Boolean(fact),
+  )
   const ingredients = scaleIngredients(recipe.ingredients, recipe.servings, servings)
   const { source } = recipe
+  // Schnell erfasst (nur Titel und vielleicht ein Link): dann gibt es nichts zu kochen.
+  const cookable = ingredients.length > 0 || recipe.steps.length > 0
+  const sourceLink = (className?: string) =>
+    source?.url && (
+      <a href={source.url} target="_blank" rel="noopener noreferrer" className={className}>
+        <ExternalLink size={18} aria-hidden="true" />
+        Quelle öffnen
+      </a>
+    )
+  const notes = recipe.notes && (
+    <>
+      <h2 className={styles.sectionTitle}>Notizen</h2>
+      <p className={styles.notes}>{recipe.notes}</p>
+    </>
+  )
+  const errorAt = (at: 'top' | 'bottom') =>
+    error?.at === at && (
+      <p className={form.error} role="alert">
+        {error.message}
+      </p>
+    )
 
   return (
-    <article>
-      {recipe.imageId &&
-        (photo ? (
-          <BlobImage blob={photo} alt="" className={styles.photo} />
-        ) : (
-          <div className={styles.photo} />
-        ))}
-      <h1 className={styles.title}>{recipe.title}</h1>
-      {recipe.description && <p className={styles.description}>{recipe.description}</p>}
-
-      {facts.length > 0 && (
-        <ul className={styles.facts}>
-          {facts.map((fact) => (
-            <li key={fact}>{fact}</li>
+    <article className={cx(cookable && styles.withCookBar)}>
+      <header className={styles.header}>
+        {recipe.imageId &&
+          (photo ? (
+            <BlobImage blob={photo} alt="" className={styles.photo} />
+          ) : (
+            <div className={styles.photo} />
           ))}
-        </ul>
-      )}
-      {recipe.rating !== undefined && (
-        <p className={styles.rating} role="img" aria-label={`Bewertung: ${recipe.rating} von 5`}>
-          {[1, 2, 3, 4, 5].map((star) => (
-            <Star
-              key={star}
-              size={18}
-              strokeWidth={1.75}
-              fill={star <= (recipe.rating ?? 0) ? 'currentColor' : 'none'}
-              aria-hidden="true"
-            />
-          ))}
-        </p>
-      )}
-      {recipe.tags.length > 0 && (
-        <ul className={cx(chip.list, styles.tags)} aria-label="Tags">
-          {recipe.tags.map((tag) => (
-            <li key={tag} className={chip.label}>
-              {tag}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className={styles.actions}>
-        <Link
-          to={{ pathname: 'kochen', search: params.toString() }}
-          relative="path"
-          className={cx(button.button, button.primary)}
-        >
-          <CookingPot size={18} aria-hidden="true" />
-          Kochmodus
-        </Link>
-        <button
-          type="button"
-          className={button.button}
-          onClick={() => void update({ lastCookedAt: new Date().toISOString() })}
-        >
-          <ChefHat size={18} aria-hidden="true" />
-          Heute gekocht
-        </button>
-        <button
-          type="button"
-          className={button.button}
-          aria-pressed={recipe.favorite}
-          onClick={() => void update({ favorite: !latest.current.favorite })}
-        >
-          <Heart size={18} fill={recipe.favorite ? 'currentColor' : 'none'} aria-hidden="true" />
-          Favorit
-        </button>
-        <Link to="bearbeiten" relative="path" className={button.button}>
-          <Pencil size={18} aria-hidden="true" />
-          Bearbeiten
-        </Link>
-        {source?.url && (
-          <a href={source.url} target="_blank" rel="noopener noreferrer" className={button.button}>
-            <ExternalLink size={18} aria-hidden="true" />
-            Quelle öffnen
-          </a>
-        )}
-        <button
-          type="button"
-          className={cx(button.button, button.danger)}
-          onClick={() => setConfirmDelete(true)}
-        >
-          <Trash2 size={18} aria-hidden="true" />
-          Löschen
-        </button>
-      </div>
-      <p className={styles.cooked} role="status">
-        {recipe.lastCookedAt && `Zuletzt gekocht am ${formatDate(recipe.lastCookedAt)}`}
-      </p>
-      {error && (
-        <p className={form.error} role="alert">
-          {error}
-        </p>
-      )}
-
-      <div className={styles.columns}>
-        <section aria-labelledby="ingredients-heading">
-          <h2 id="ingredients-heading" className={styles.sectionTitle}>
-            Zutaten
-          </h2>
-          <div className={styles.servings} role="group" aria-label="Portionen">
+        <div className={styles.intro}>
+          <h1 className={styles.title}>{recipe.title}</h1>
+          <div className={styles.meta}>
+            <ul className={styles.facts}>
+              {facts.map((fact) => (
+                <li key={fact}>{fact}</li>
+              ))}
+            </ul>
             <button
               type="button"
-              className={button.button}
-              aria-label="Eine Portion weniger"
-              aria-disabled={servings <= 1}
-              onClick={() => setServings(servings - 1)}
+              className={cx(button.button, styles.favorite)}
+              aria-label="Favorit"
+              title="Favorit"
+              aria-pressed={recipe.favorite}
+              onClick={() => void update({ favorite: !latest.current.favorite }, 'top')}
             >
-              <Minus size={18} aria-hidden="true" />
-            </button>
-            <output className={styles.servingsValue}>
-              {servings} {servings === 1 ? 'Portion' : 'Portionen'}
-            </output>
-            <button
-              type="button"
-              className={button.button}
-              aria-label="Eine Portion mehr"
-              onClick={() => setServings(servings + 1)}
-            >
-              <Plus size={18} aria-hidden="true" />
+              <Heart
+                size={20}
+                fill={recipe.favorite ? 'currentColor' : 'none'}
+                aria-hidden="true"
+              />
             </button>
           </div>
-          {ingredients.length > 0 ? (
-            <IngredientList groups={ingredients} />
-          ) : (
-            <p className={styles.empty}>Noch keine Zutaten eingetragen.</p>
+          {errorAt('top')}
+          {cookable && (
+            <div className={styles.cookBar}>
+              <Link
+                to={{ pathname: 'kochen', search: params.toString() }}
+                relative="path"
+                className={cx(button.button, button.primary, styles.cookLink)}
+              >
+                <CookingPot size={18} aria-hidden="true" />
+                Kochmodus
+              </Link>
+            </div>
           )}
-        </section>
+        </div>
+      </header>
 
-        <section aria-labelledby="steps-heading">
-          <h2 id="steps-heading" className={styles.sectionTitle}>
-            Zubereitung
-          </h2>
-          {recipe.steps.length > 0 ? (
-            <ol className={styles.steps}>
-              {recipe.steps.map((step, index) => (
-                <li key={index}>{step}</li>
-              ))}
-            </ol>
-          ) : (
-            <p className={styles.empty}>Noch keine Schritte eingetragen.</p>
+      {cookable ? (
+        <div className={styles.columns}>
+          <section aria-labelledby="ingredients-heading" className={styles.ingredients}>
+            <div className={styles.ingredientsHead}>
+              <h2 id="ingredients-heading" className={styles.sectionTitle}>
+                Zutaten
+              </h2>
+              {/* Umgerechnete Mengen sind sonst nicht vom Original zu unterscheiden. */}
+              {ingredients.length > 0 && servings !== recipe.servings && (
+                <button
+                  type="button"
+                  className={button.button}
+                  aria-label={`Original: ${recipe.servings} wiederherstellen`}
+                  onClick={resetServings}
+                >
+                  <RotateCcw size={18} aria-hidden="true" />
+                  Original: {recipe.servings}
+                </button>
+              )}
+            </div>
+            {ingredients.length > 0 && (
+              <div className={styles.servings} role="group" aria-label="Portionen">
+                <button
+                  type="button"
+                  className={button.button}
+                  aria-label="Eine Portion weniger"
+                  aria-disabled={servings <= 1}
+                  onClick={() => setServings(servings - 1)}
+                >
+                  <Minus size={18} aria-hidden="true" />
+                </button>
+                <output className={styles.servingsValue}>
+                  {servings} {servings === 1 ? 'Portion' : 'Portionen'}
+                </output>
+                <button
+                  ref={moreButton}
+                  type="button"
+                  className={button.button}
+                  aria-label="Eine Portion mehr"
+                  onClick={() => setServings(servings + 1)}
+                >
+                  <Plus size={18} aria-hidden="true" />
+                </button>
+              </div>
+            )}
+            {ingredients.length > 0 ? (
+              <IngredientList groups={ingredients} />
+            ) : (
+              <p className={styles.empty}>Noch keine Zutaten eingetragen.</p>
+            )}
+          </section>
+
+          <section aria-labelledby="steps-heading">
+            <h2 id="steps-heading" className={styles.sectionTitle}>
+              Zubereitung
+            </h2>
+            {recipe.steps.length > 0 ? (
+              <ol className={styles.steps}>
+                {recipe.steps.map((step, index) => (
+                  <li key={index}>{step}</li>
+                ))}
+              </ol>
+            ) : (
+              <p className={styles.empty}>Noch keine Schritte eingetragen.</p>
+            )}
+            {notes}
+          </section>
+        </div>
+      ) : (
+        <div className={styles.blank}>
+          <p className={styles.empty}>Noch keine Zutaten und Schritte eingetragen.</p>
+          <div className={styles.blankActions}>
+            {sourceLink(cx(button.button, button.primary))}
+            <Link
+              to="bearbeiten"
+              relative="path"
+              className={cx(button.button, !source?.url && button.primary)}
+            >
+              <Pencil size={18} aria-hidden="true" />
+              Zutaten ergänzen
+            </Link>
+          </div>
+          {notes}
+        </div>
+      )}
+
+      <footer className={styles.footer}>
+        <div className={styles.cooked}>
+          <button
+            ref={cookedButton}
+            type="button"
+            className={cx(button.button, styles.cookedButton)}
+            aria-disabled={undo !== undefined}
+            onClick={() => void markCooked()}
+          >
+            {undo ? (
+              <Check size={18} aria-hidden="true" />
+            ) : (
+              <ChefHat size={18} aria-hidden="true" />
+            )}
+            Heute gekocht
+          </button>
+          {undo && (
+            <button type="button" className={button.button} onClick={() => void undoCooked()}>
+              <Undo2 size={18} aria-hidden="true" />
+              Rückgängig
+            </button>
           )}
-          {recipe.notes && (
+          <p className={styles.muted} role="status">
+            {recipe.lastCookedAt && `Zuletzt gekocht am ${formatDate(recipe.lastCookedAt)}`}
+          </p>
+        </div>
+
+        {recipe.description && <p className={styles.description}>{recipe.description}</p>}
+        {recipe.rating !== undefined && (
+          <p className={styles.rating} role="img" aria-label={`Bewertung: ${recipe.rating} von 5`}>
+            {[1, 2, 3, 4, 5].map((star) => (
+              <Star
+                key={star}
+                size={18}
+                strokeWidth={1.75}
+                fill={star <= (recipe.rating ?? 0) ? 'currentColor' : 'none'}
+                aria-hidden="true"
+              />
+            ))}
+          </p>
+        )}
+        {recipe.tags.length > 0 && (
+          <ul className={cx(chip.list, styles.tags)} aria-label="Tags">
+            {recipe.tags.map((tag) => (
+              <li key={tag} className={chip.label}>
+                {tag}
+              </li>
+            ))}
+          </ul>
+        )}
+        {total && <p className={styles.details}>{times.join(' · ')}</p>}
+        {source && (
+          <p className={styles.details}>
+            Quelle: {SOURCE_LABELS[source.type]}
+            {source.note && `, ${source.note}`}
+          </p>
+        )}
+
+        <div className={styles.manage}>
+          {cookable && (
             <>
-              <h2 className={styles.sectionTitle}>Notizen</h2>
-              <p className={styles.notes}>{recipe.notes}</p>
+              <Link to="bearbeiten" relative="path" className={button.button}>
+                <Pencil size={18} aria-hidden="true" />
+                Bearbeiten
+              </Link>
+              {sourceLink(button.button)}
             </>
           )}
-        </section>
-      </div>
-
-      {source && (
-        <p className={styles.source}>
-          Quelle: {SOURCE_LABELS[source.type]}
-          {source.note && `, ${source.note}`}
-        </p>
-      )}
+          <div className={styles.delete}>
+            <button
+              type="button"
+              className={cx(button.button, button.danger)}
+              onClick={() => setConfirmDelete(true)}
+            >
+              <Trash2 size={18} aria-hidden="true" />
+              Löschen
+            </button>
+          </div>
+        </div>
+        {errorAt('bottom')}
+      </footer>
 
       {confirmDelete && (
         <ConfirmDialog
