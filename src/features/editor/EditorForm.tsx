@@ -85,7 +85,7 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
   // Was sich ohne Fokuswechsel ändert, wird hier angesagt.
   const [announcement, setAnnouncement] = useState('')
 
-  const storedPhoto = useStoredImage(existing?.imageId)
+  const storedPhoto = useStoredImage(existing?.imageId) ?? undefined
   const photo = newPhoto === undefined ? storedPhoto : (newPhoto ?? undefined)
   const hasPhoto = newPhoto === undefined ? existing?.imageId !== undefined : newPhoto !== null
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, type InitialEntry } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
@@ -39,7 +39,7 @@ async function openRecipe(
   )
   const cooked = await screen.findByRole('button', { name: 'Heute gekocht' })
   const stored = async () => (await repository.get('a'))?.lastCookedAt
-  return { cooked, stored, router, user: userEvent.setup() }
+  return { cooked, stored, router, repository, user: userEvent.setup() }
 }
 
 const undoButton = () => screen.queryByRole('button', { name: 'Rückgängig' })
@@ -136,10 +136,70 @@ describe('RecipePage: Abschnittswechsel', () => {
 
     await user.click(screen.getByRole('button', { name: 'Zubereitung' }))
     const steps = screen.getByRole('region', { name: 'Zubereitung' })
-    expect(steps.parentElement).toBe(document.activeElement)
+    expect(steps).toBe(document.activeElement)
 
     await user.click(screen.getByRole('button', { name: 'Zutaten' }))
     expect(screen.getByRole('region', { name: 'Zutaten' })).toBe(document.activeElement)
     scrollTo.mockRestore()
+  })
+})
+
+describe('RecipePage: Speichern', () => {
+  const favorite = () => screen.getByRole('button', { name: 'Favorit' })
+
+  it('behält nach einem Fehlschlag die spätere Änderung, ohne die gescheiterte', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { cooked, repository, user } = await openRecipe()
+    let fail = () => {}
+    vi.spyOn(repository, 'save').mockImplementationOnce(
+      () => new Promise((_, reject) => (fail = () => reject(new Error('voll')))),
+    )
+
+    await user.click(favorite())
+    await user.click(cooked)
+    fail()
+
+    await waitFor(async () => expect((await repository.get('a'))?.lastCookedAt).toBeDefined())
+    expect((await repository.get('a'))?.favorite).toBe(false)
+    expect(favorite().getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByText(/Zuletzt gekocht/)).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toContain('nicht gespeichert')
+    vi.restoreAllMocks()
+  })
+
+  it('legt ein gelöschtes Rezept nicht durch ein ausstehendes Speichern wieder an', async () => {
+    // jsdom kennt die Dialog-Methoden nicht.
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true
+    }
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false
+    }
+    const { repository, router, user } = await openRecipe()
+    const save = repository.save.bind(repository)
+    let release = () => {}
+    vi.spyOn(repository, 'save').mockImplementationOnce(async (recipe) => {
+      await new Promise<void>((resolve) => (release = resolve))
+      return save(recipe)
+    })
+
+    await user.click(favorite())
+    await user.click(screen.getByRole('button', { name: 'Löschen' }))
+    const dialog = screen.getByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Löschen' }))
+    release()
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(await repository.get('a')).toBeUndefined()
+  })
+})
+
+describe('RecipePage: Foto', () => {
+  it('lässt den Platzhalter weg, wenn das Bild fehlt', async () => {
+    const { repository } = await openRecipe({ imageId: 'weg' })
+    const header = screen.getByRole('heading', { level: 1 }).closest('header')!
+
+    await waitFor(() => expect(header.children).toHaveLength(1))
+    expect(await repository.getImage('weg')).toBeUndefined()
   })
 })

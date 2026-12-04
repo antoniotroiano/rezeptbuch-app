@@ -61,15 +61,19 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   // Die Meldung erscheint dort, wo die Aktion ausgelöst wurde.
   const [error, setError] = useState<{ at: 'top' | 'bottom'; message: string }>()
-  // Zwei schnelle Klicks dürfen sich nicht gegenseitig überschreiben.
+  // Angezeigt wird der gespeicherte Stand samt der Änderungen, die noch unterwegs sind.
   const latest = useRef(initial)
+  const saved = useRef(initial)
+  const pending = useRef<Partial<Recipe>[]>([])
+  // Gespeichert wird nacheinander, damit ein Fehlschlag keine spätere Änderung verfälscht.
+  const writes = useRef<Promise<unknown>>(Promise.resolve())
   // Der Stand vor „Heute gekocht“, solange die Seite offen ist.
   const [undo, setUndo] = useState<Pick<Recipe, 'lastCookedAt'>>()
   const cookedButton = useRef<HTMLButtonElement>(null)
   const moreButton = useRef<HTMLButtonElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const ingredientsRef = useRef<HTMLElement>(null)
-  const stepsRef = useRef<HTMLDivElement>(null)
+  const stepsRef = useRef<HTMLElement>(null)
   const photo = useStoredImage(recipe.imageId)
   useDocumentTitle(recipe.title)
 
@@ -97,26 +101,39 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
     moreButton.current?.focus()
   }
 
+  function showCurrent() {
+    latest.current = pending.current.reduce<Recipe>(
+      (result, changes) => ({ ...result, ...changes }),
+      saved.current,
+    )
+    setRecipe(latest.current)
+  }
+
   /** Liefert, ob die Änderung gespeichert wurde. */
-  async function update(changes: Partial<Recipe>, at: 'top' | 'bottom') {
-    const previous = latest.current
-    const next = { ...previous, ...changes }
-    latest.current = next
-    setRecipe(next)
+  function update(changes: Partial<Recipe>, at: 'top' | 'bottom') {
+    pending.current.push(changes)
+    showCurrent()
     setError(undefined)
-    try {
-      await repository.save(next)
-      return true
-    } catch (cause) {
-      console.error(cause)
-      latest.current = previous
-      setRecipe(previous)
-      setError({
-        at,
-        message: 'Die Änderung wurde nicht gespeichert. Bitte noch einmal versuchen.',
-      })
-      return false
-    }
+
+    const write = writes.current.then(async () => {
+      try {
+        saved.current = await repository.save({ ...saved.current, ...changes })
+        return true
+      } catch (cause) {
+        console.error(cause)
+        setError({
+          at,
+          message: 'Die Änderung wurde nicht gespeichert. Bitte noch einmal versuchen.',
+        })
+        return false
+      } finally {
+        // Geschrieben wird der Reihe nach, also ist es immer die älteste Änderung.
+        pending.current.shift()
+        showCurrent()
+      }
+    })
+    writes.current = write
+    return write
   }
 
   async function markCooked() {
@@ -146,6 +163,8 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
   async function remove() {
     setConfirmDelete(false)
     try {
+      // Ein noch ausstehendes Speichern legte das Rezept sonst wieder an.
+      await writes.current
       await repository.delete(recipe.id)
       await navigate('/', { replace: true })
     } catch (cause) {
@@ -199,7 +218,9 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
         onBack={backToLibrary}
       />
       <header className={styles.header}>
+        {/* `null`: Das Foto fehlt. Dann lieber kein Platzhalter als ein leerer Kasten. */}
         {recipe.imageId &&
+          photo !== null &&
           (photo ? (
             <BlobImage blob={photo} alt="" className={styles.photo} />
           ) : (
@@ -291,10 +312,10 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
             )}
           </section>
 
-          <div ref={stepsRef} tabIndex={-1}>
+          <section ref={stepsRef} tabIndex={-1} aria-labelledby="steps-heading">
             {/* Vor den Schritten: Notizen vom letzten Mal braucht man vor dem Kochen. */}
             {notes && <section className={styles.notesSection}>{notes}</section>}
-            <section aria-labelledby="steps-heading">
+            <div>
               <div className={styles.sectionHead}>
                 <h2 id="steps-heading" className={styles.sectionTitle}>
                   Zubereitung
@@ -320,8 +341,8 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
               ) : (
                 <p className={styles.empty}>Noch keine Schritte eingetragen.</p>
               )}
-            </section>
-          </div>
+            </div>
+          </section>
         </div>
       ) : (
         <div className={styles.blank}>
