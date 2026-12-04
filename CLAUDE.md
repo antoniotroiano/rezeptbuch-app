@@ -60,6 +60,8 @@ src/
 - Farben, Abstände, Radien und Dauern nur über Tokens aus `src/styles/tokens.css`.
   Farben als `light-dark(hell, dunkel)`.
 - Mobile-first-Bedienbarkeit: Touch-Ziele ≥ 44 px, sichtbarer Fokus, `prefers-reduced-motion`.
+- Hover nur hinter `(hover: hover) and (pointer: fine)`, dazu ein `:active`-Zustand.
+- Jede Seite benennt den Tab mit `useDocumentTitle`.
 - `Ingredient.amountMax` ergänzt das Datenmodell des Plans um Bereiche („2-3 Eier“).
 
 ## Tests

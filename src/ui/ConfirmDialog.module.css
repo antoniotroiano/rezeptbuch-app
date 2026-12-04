@@ -5,6 +5,15 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   color: var(--color-text);
+  overscroll-behavior: contain;
+  transition:
+    opacity var(--duration) var(--ease-out),
+    transform var(--duration) var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: scale(var(--press-scale));
+  }
 }
 
 .dialog::backdrop {

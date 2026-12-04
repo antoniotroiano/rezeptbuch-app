@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useDocumentTitle } from '../../app/useDocumentTitle'
 import { useRecipe } from '../../app/useRecipes'
 import { parseServings, SERVINGS_PARAM, swipeStep } from '../../domain/cooking'
 import type { Recipe } from '../../domain/recipe'
@@ -55,8 +56,15 @@ function CookingView({ recipe }: { recipe: Recipe }) {
   const [panel, setPanel] = useState<Panel>(count || !hasIngredients ? 'steps' : 'ingredients')
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set())
   const swipeStart = useRef<{ x: number; y: number }>(undefined)
+  const stepScroll = useRef<HTMLDivElement>(null)
 
   useWakeLock()
+  useDocumentTitle(recipe.title)
+
+  // Jeder Schritt beginnt wieder oben.
+  useEffect(() => {
+    if (stepScroll.current) stepScroll.current.scrollTop = 0
+  }, [index])
 
   const move = useCallback(
     (delta: number) => {
@@ -177,18 +185,21 @@ function CookingView({ recipe }: { recipe: Recipe }) {
           onPointerUp={endSwipe}
           onPointerCancel={() => (swipeStart.current = undefined)}
         >
-          {/* `key` beginnt jeden Schritt wieder oben. */}
-          <div key={index} className={cx(styles.panel, styles.stepScroll)}>
-            {count ? (
-              <>
-                <p className={styles.progress}>
-                  Schritt {index + 1} von {count}
-                </p>
-                <p className={styles.step}>{recipe.steps[index]}</p>
-              </>
-            ) : (
-              <p className={styles.empty}>Noch keine Schritte eingetragen.</p>
-            )}
+          {/* Fokussierbar, damit sich lange Schritte auch per Tastatur scrollen lassen. */}
+          <div ref={stepScroll} className={cx(styles.panel, styles.stepScroll)} tabIndex={0}>
+            {/* `key` blendet jeden neuen Schritt kurz ein. */}
+            <div key={index} className={styles.stepContent}>
+              {count ? (
+                <>
+                  <p className={styles.progress}>
+                    Schritt {index + 1} von {count}
+                  </p>
+                  <p className={styles.step}>{recipe.steps[index]}</p>
+                </>
+              ) : (
+                <p className={styles.empty}>Noch keine Schritte eingetragen.</p>
+              )}
+            </div>
           </div>
         </section>
       </div>
@@ -198,8 +209,8 @@ function CookingView({ recipe }: { recipe: Recipe }) {
           <button
             type="button"
             className={cx(button.button, styles.footerButton)}
-            disabled={index === 0}
-            onClick={() => move(-1)}
+            aria-disabled={index === 0}
+            onClick={() => index > 0 && move(-1)}
           >
             <ArrowLeft size={20} aria-hidden="true" />
             Zurück

@@ -18,8 +18,15 @@
   transition:
     background-color var(--duration) ease,
     border-color var(--duration) ease,
-    opacity var(--duration) ease;
-  -webkit-tap-highlight-color: transparent;
+    opacity var(--duration) ease,
+    transform var(--duration) var(--ease-out);
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.button:not(:disabled, [aria-disabled='true']):active {
+  transform: scale(var(--press-scale));
 }
 
 .primary {
@@ -32,17 +39,19 @@
   color: var(--color-danger);
 }
 
-.button:disabled {
+/* `aria-disabled` statt `disabled`, wo der Knopf den Tastaturfokus behalten muss. */
+.button:disabled,
+.button[aria-disabled='true'] {
   opacity: 0.5;
   cursor: default;
 }
 
-@media (hover: hover) {
-  .button:not(:disabled):hover {
+@media (hover: hover) and (pointer: fine) {
+  .button:not(:disabled, [aria-disabled='true']):hover {
     border-color: var(--color-text-muted);
   }
 
-  .primary:not(:disabled):hover {
+  .primary:not(:disabled, [aria-disabled='true']):hover {
     border-color: var(--color-accent);
     opacity: 0.9;
   }

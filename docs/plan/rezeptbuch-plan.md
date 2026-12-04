@@ -176,7 +176,7 @@ Jedes Paket ist in sich abgeschlossen und endet mit grünen Tests, erfolgreichem
 - [x] Paket 2: Kern-App
 - [x] Paket 3: AI-Import & Backup
 - [x] Paket 4: Kochmodus, PWA & Deployment (veröffentlicht; Handy-Test steht aus, siehe [deployment.md](../deployment.md))
-- [ ] Paket 5: Design-Feinschliff
+- [x] Paket 5: Design-Feinschliff (Mobil-Check auf echtem Gerät steht aus, siehe [deployment.md](../deployment.md))
 
 ### Paket 1: Fundament
 - `git init`, Vite + React + TS (strict), ESLint/Prettier, Vitest, Ordnerstruktur

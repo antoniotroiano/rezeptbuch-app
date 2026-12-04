@@ -8,10 +8,16 @@
   border-radius: var(--radius-md);
   color: var(--color-text);
   text-decoration: none;
-  transition: border-color var(--duration) ease;
+  transition:
+    border-color var(--duration) ease,
+    transform var(--duration) var(--ease-out);
 }
 
-@media (hover: hover) {
+.card:active {
+  transform: scale(var(--press-scale-large));
+}
+
+@media (hover: hover) and (pointer: fine) {
   .card:hover {
     border-color: var(--color-text-muted);
   }
@@ -48,6 +54,8 @@
   font-size: var(--text-lg);
   line-height: 1.25;
   overflow-wrap: anywhere;
+  hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
 }
 
 .meta {

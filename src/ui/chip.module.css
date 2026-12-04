@@ -20,6 +20,24 @@
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
   text-align: left;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    background-color var(--duration) ease,
+    border-color var(--duration) ease,
+    color var(--duration) ease,
+    transform var(--duration) var(--ease-out);
+}
+
+.chip:active {
+  transform: scale(var(--press-scale));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .chip:not([aria-pressed='true']):hover {
+    border-color: var(--color-text-muted);
+    color: var(--color-text);
+  }
 }
 
 .chip[aria-pressed='true'] {

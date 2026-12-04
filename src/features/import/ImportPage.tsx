@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useRepository } from '../../app/repository'
 import { setUnsavedWork } from '../../app/unsavedWork'
+import { useDocumentTitle } from '../../app/useDocumentTitle'
 import { useRecipes } from '../../app/useRecipes'
 import type { Recipe } from '../../domain/recipe'
 import { collectTags } from '../../domain/tags'
@@ -124,6 +125,7 @@ export function ImportPage() {
     editing?.locationKey === location.key
       ? entries.find((entry) => entry.recipe.id === editing.id)
       : undefined
+  useDocumentTitle(edited ? 'Import nachbearbeiten' : 'Import')
 
   if (edited) {
     return (

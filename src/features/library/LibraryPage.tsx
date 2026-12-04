@@ -1,6 +1,7 @@
 import { Heart, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { useDocumentTitle } from '../../app/useDocumentTitle'
 import { useRecipes } from '../../app/useRecipes'
 import { CATEGORIES, type Category, type Recipe } from '../../domain/recipe'
 import { filterRecipes, SORT_ORDERS, sortRecipes, type SortOrder } from '../../domain/search'
@@ -35,6 +36,7 @@ let rememberedView: View = { ...NO_FILTER, sort: 'added' }
 
 export function LibraryPage() {
   const recipes = useRecipes()
+  useDocumentTitle()
 
   return (
     <>
@@ -59,9 +61,17 @@ export function LibraryPage() {
         ) : (
           <StatusMessage>
             <p>Noch keine Rezepte.</p>
-            <Link to="/neu" className={button.button}>
-              Erstes Rezept anlegen
-            </Link>
+            <div className={styles.emptyActions}>
+              <Link to="/neu" className={cx(button.button, button.primary)}>
+                Erstes Rezept anlegen
+              </Link>
+              <Link to="/import" className={button.button}>
+                Per AI importieren
+              </Link>
+              <Link to="/einstellungen" className={button.button}>
+                Backup einspielen
+              </Link>
+            </div>
           </StatusMessage>
         ))}
     </>
@@ -97,8 +107,11 @@ function Collection({ recipes }: { recipes: Recipe[] }) {
             className={cx(form.input, styles.search)}
             aria-label="Rezepte durchsuchen"
             placeholder="Titel, Zutat oder Tag"
+            enterKeyHint="search"
             value={view.query}
             onChange={(event) => change({ query: event.target.value })}
+            // Gesucht wird schon beim Tippen; Enter räumt auf dem Handy die Tastatur weg.
+            onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
           />
           <Select
             wrapperClassName={styles.sort}
@@ -114,7 +127,7 @@ function Collection({ recipes }: { recipes: Recipe[] }) {
           </Select>
         </div>
 
-        <ul className={chip.list} aria-label="Filter">
+        <ul className={cx(chip.list, styles.filters)} aria-label="Filter">
           <li>
             <button
               type="button"
@@ -164,9 +177,15 @@ function Collection({ recipes }: { recipes: Recipe[] }) {
         </ul>
       </search>
 
-      <p className={styles.count} role="status">
-        {filtered && `${results.length} von ${recipes.length} Rezepten`}
-      </p>
+      <div className={styles.countRow}>
+        <p role="status">{filtered && `${results.length} von ${recipes.length} Rezepten`}</p>
+        {/* Gewählte Chips können auf dem Handy aus dem Bild gewischt sein. */}
+        {filtered && results.length > 0 && (
+          <button type="button" className={button.button} onClick={() => change(NO_FILTER)}>
+            Filter zurücksetzen
+          </button>
+        )}
+      </div>
 
       {results.length > 0 ? (
         <ul className={styles.grid}>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useBlocker, useLocation, useNavigate } from 'react-router'
 import { useRepository } from '../../app/repository'
+import { useDocumentTitle } from '../../app/useDocumentTitle'
 import { CATEGORIES, SOURCE_TYPES, type Recipe } from '../../domain/recipe'
 import {
   buildRecipe,
@@ -39,6 +40,8 @@ export function EditorForm({ existing, knownTags, review }: EditorFormProps) {
   const repository = useRepository()
   const navigate = useNavigate()
   const location = useLocation()
+  // Beim Nachbearbeiten eines Imports benennt die Import-Seite den Tab.
+  useDocumentTitle(review ? null : existing ? 'Rezept bearbeiten' : 'Neues Rezept')
 
   const [initial] = useState(() => createDraft(existing))
   const [draft, setDraft] = useState(initial)

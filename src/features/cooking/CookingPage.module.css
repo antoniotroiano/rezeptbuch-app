@@ -8,6 +8,12 @@
   padding-right: env(safe-area-inset-right);
 }
 
+/* Ein Wisch nach unten darf nicht neu laden: Schritt und Häkchen gingen verloren. */
+:global(html):has(.page),
+:global(html):has(.page) :global(body) {
+  overscroll-behavior: none;
+}
+
 .missing {
   padding: var(--space-5) var(--space-4);
 }
@@ -31,10 +37,11 @@
 }
 
 .title {
+  display: -webkit-box;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-size: var(--text-lg);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .servings {
@@ -91,6 +98,20 @@
 
 .stepScroll {
   flex: 1;
+}
+
+.stepContent {
+  animation: step-in var(--duration) var(--ease-out);
+}
+
+.stepScroll:focus-visible {
+  outline-offset: -2px;
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .progress {
@@ -163,5 +184,34 @@
 
   .footerButton {
     flex: 0 0 12rem;
+  }
+}
+
+/* Handy im Querformat: Kopf, Umschalter und Fuß lassen dem Schritt mehr Höhe. */
+@media (max-height: 30rem) {
+  .header {
+    padding-block: var(--space-1);
+  }
+
+  .title {
+    -webkit-line-clamp: 1;
+  }
+
+  .switch {
+    padding-top: var(--space-2);
+  }
+
+  .panel,
+  .steps .panel {
+    padding-block: var(--space-3);
+  }
+
+  .footer {
+    padding-top: var(--space-2);
+    padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
+  }
+
+  .footerButton {
+    min-height: var(--touch-target);
   }
 }

@@ -11,10 +11,15 @@
   color: var(--color-text-muted);
   transition:
     color var(--duration) ease,
-    border-color var(--duration) ease;
+    border-color var(--duration) ease,
+    transform var(--duration) var(--ease-out);
 }
 
-@media (hover: hover) {
+.toggle:active {
+  transform: scale(var(--press-scale));
+}
+
+@media (hover: hover) and (pointer: fine) {
   .toggle:hover {
     border-color: var(--color-text-muted);
     color: var(--color-text);

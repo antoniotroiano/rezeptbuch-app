@@ -1,8 +1,12 @@
+/* Festes Format: Der Platz steht schon, bevor das Foto geladen ist. */
 .photo {
+  display: block;
   width: 100%;
+  aspect-ratio: 4 / 3;
   max-height: 28rem;
   margin-bottom: var(--space-6);
   object-fit: cover;
+  background: var(--color-surface);
   border-radius: var(--radius-md);
 }
 
@@ -30,6 +34,8 @@
 }
 
 .rating {
+  display: flex;
+  gap: var(--space-1);
   margin-top: var(--space-2);
   color: var(--color-accent);
 }

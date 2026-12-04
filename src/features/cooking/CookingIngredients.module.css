@@ -28,8 +28,13 @@
   padding-block: var(--space-3);
   font-size: var(--text-lg);
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
-  -webkit-tap-highlight-color: transparent;
+  transition: opacity var(--duration) ease;
+}
+
+.label:active {
+  opacity: 0.6;
 }
 
 .checkbox {
@@ -43,6 +48,8 @@
 .text {
   min-width: 0;
   overflow-wrap: anywhere;
+  hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
 }
 
 .quantity {

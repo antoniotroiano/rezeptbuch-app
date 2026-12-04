@@ -7,6 +7,20 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Kein grauer Blitz beim Antippen; Rückmeldung geben die :active-Zustände. */
+  -webkit-tap-highlight-color: transparent;
+  accent-color: var(--color-accent);
+  caret-color: var(--color-accent);
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
 }
 
 body {
@@ -28,6 +42,10 @@ h3 {
   line-height: 1.2;
   text-wrap: balance;
   overflow-wrap: anywhere;
+  /* Lange Komposita an Silben trennen statt mitten im Wort. */
+  hyphens: auto;
+  /* Kurze Wörter bleiben ganz (nicht jeder Browser kennt die Grenze). */
+  hyphenate-limit-chars: 10 4 4;
 }
 
 p {
@@ -36,7 +54,8 @@ p {
 
 a {
   color: var(--color-accent);
-  -webkit-tap-highlight-color: transparent;
+  text-underline-offset: 0.15em;
+  touch-action: manipulation;
 }
 
 button,
@@ -48,9 +67,17 @@ textarea {
 }
 
 button {
-  -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   cursor: pointer;
+}
+
+/* Beschriftungen von Bedienelementen sollen beim langen Drücken nicht markiert werden. */
+button,
+summary,
+nav a {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 :focus-visible {

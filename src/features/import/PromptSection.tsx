@@ -46,7 +46,7 @@ export function PromptSection() {
           Kopieren nicht möglich. Bitte den Text unten markieren und selbst kopieren.
         </p>
       )}
-      <pre className={styles.prompt} tabIndex={0} aria-label="Prompt-Text">
+      <pre className={styles.prompt} tabIndex={0} role="region" aria-label="Prompt-Text">
         {AI_PROMPT}
       </pre>
     </section>

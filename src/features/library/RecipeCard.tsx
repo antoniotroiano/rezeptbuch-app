@@ -1,5 +1,6 @@
 import { Heart } from 'lucide-react'
 import { Link } from 'react-router'
+import { titleInitial } from '../../domain/initial'
 import type { Recipe } from '../../domain/recipe'
 import { BlobImage } from '../../ui/BlobImage'
 import chip from '../../ui/chip.module.css'
@@ -18,9 +19,12 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
     <Link to={`/rezept/${encodeURIComponent(recipe.id)}`} className={styles.card}>
       {photo ? (
         <BlobImage blob={photo} alt="" className={styles.image} />
+      ) : recipe.imageId ? (
+        // Noch beim Laden: leere Fläche, statt kurz den Buchstaben zu zeigen.
+        <span className={styles.image} aria-hidden="true" />
       ) : (
         <span className={cx(styles.image, styles.placeholder)} aria-hidden="true">
-          {[...recipe.title][0]?.toUpperCase()}
+          {titleInitial(recipe.title)}
         </span>
       )}
       <span className={styles.body}>

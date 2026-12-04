@@ -1,7 +1,18 @@
-import { ChefHat, CookingPot, ExternalLink, Heart, Minus, Pencil, Plus, Trash2 } from 'lucide-react'
+import {
+  ChefHat,
+  CookingPot,
+  ExternalLink,
+  Heart,
+  Minus,
+  Pencil,
+  Plus,
+  Star,
+  Trash2,
+} from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useRepository } from '../../app/repository'
+import { useDocumentTitle } from '../../app/useDocumentTitle'
 import { useRecipe } from '../../app/useRecipes'
 import { parseServings, SERVINGS_PARAM } from '../../domain/cooking'
 import type { Recipe } from '../../domain/recipe'
@@ -54,6 +65,7 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
   // Zwei schnelle Klicks dürfen sich nicht gegenseitig überschreiben.
   const latest = useRef(initial)
   const photo = useStoredImage(recipe.imageId)
+  useDocumentTitle(recipe.title)
 
   const servings = parseServings(params.get(SERVINGS_PARAM), recipe.servings)
   const setServings = (value: number) =>
@@ -98,7 +110,12 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
 
   return (
     <article>
-      {photo && <BlobImage blob={photo} alt="" className={styles.photo} />}
+      {recipe.imageId &&
+        (photo ? (
+          <BlobImage blob={photo} alt="" className={styles.photo} />
+        ) : (
+          <div className={styles.photo} />
+        ))}
       <h1 className={styles.title}>{recipe.title}</h1>
       {recipe.description && <p className={styles.description}>{recipe.description}</p>}
 
@@ -111,8 +128,15 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
       )}
       {recipe.rating !== undefined && (
         <p className={styles.rating} role="img" aria-label={`Bewertung: ${recipe.rating} von 5`}>
-          {'★'.repeat(recipe.rating)}
-          {'☆'.repeat(5 - recipe.rating)}
+          {[1, 2, 3, 4, 5].map((star) => (
+            <Star
+              key={star}
+              size={18}
+              strokeWidth={1.75}
+              fill={star <= (recipe.rating ?? 0) ? 'currentColor' : 'none'}
+              aria-hidden="true"
+            />
+          ))}
         </p>
       )}
       {recipe.tags.length > 0 && (
@@ -189,7 +213,7 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
               type="button"
               className={button.button}
               aria-label="Eine Portion weniger"
-              disabled={servings <= 1}
+              aria-disabled={servings <= 1}
               onClick={() => setServings(servings - 1)}
             >
               <Minus size={18} aria-hidden="true" />

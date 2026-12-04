@@ -23,6 +23,11 @@ Den Unterpfad übernimmt die Action von GitHub; ein anderer Repository-Name funk
   über **Menü → App installieren**.
 - Die installierte App einmal öffnen, dann im Flugmodus erneut starten.
 - Ein Rezept im Kochmodus öffnen: der Bildschirm bleibt an.
+- Bedienung am echten Gerät, was kein Emulator zeigt:
+  - Antippen gibt sofort Rückmeldung, ohne grauen Blitz und ohne hängenbleibenden Hover.
+  - Die Filter-Chips lassen sich seitlich wischen, ohne dass die Seite mitwandert.
+  - Im Kochmodus lädt ein Wisch nach unten nicht neu; Querformat bleibt gut lesbar.
+  - Im Editor bleibt das aktive Feld bei offener Tastatur sichtbar.
 
 ## Gut zu wissen
 

@@ -32,7 +32,11 @@
   flex: 0 1 auto;
 }
 
-.count {
+.countRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
   margin-block: var(--space-4);
   color: var(--color-text-muted);
   font-size: var(--text-sm);
@@ -51,8 +55,32 @@
   min-width: 0;
 }
 
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
 /* Auf dem Handy schwebt „+“ unten rechts über der Navigation. */
 @media (max-width: 40rem) {
+  /* Eine Zeile zum Wischen, sonst schieben viele Tags die Rezepte aus dem Bild. */
+  .controls > .filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    margin-inline: calc(-1 * var(--space-4));
+    /* Oben und unten Luft für den Fokusrahmen, den der Scrollbereich sonst abschneidet. */
+    padding: var(--space-1) var(--space-4);
+    scroll-padding-inline: var(--space-4);
+    scrollbar-width: none;
+  }
+
+  .controls > .filters > li {
+    flex: none;
+    max-width: 75%;
+  }
+
   .add {
     position: fixed;
     right: max(var(--space-4), env(safe-area-inset-right));

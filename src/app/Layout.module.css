@@ -2,6 +2,11 @@
   min-height: 100dvh;
 }
 
+/* Angesprungene und fokussierte Elemente bleiben unter dem stehenden Header sichtbar. */
+:global(html) {
+  scroll-padding-top: calc(var(--safe-top) + var(--header-height) + var(--space-3));
+}
+
 .header {
   position: sticky;
   top: 0;
@@ -63,7 +68,12 @@
   color: var(--color-text);
 }
 
-@media (hover: hover) {
+.navLink:active,
+.brand:active {
+  opacity: 0.6;
+}
+
+@media (hover: hover) and (pointer: fine) {
   .navLink:hover {
     color: var(--color-text);
   }
@@ -121,7 +131,11 @@
 
   .main {
     /* Platz für den fest stehenden Header samt Trennlinie. */
-    padding-top: calc(var(--safe-top) + var(--header-height) + 1px + var(--space-7));
+    padding-top: calc(var(--safe-top) + var(--header-height) + 1px + var(--space-5));
     padding-bottom: calc(var(--bottom-nav-height) + var(--space-7) + env(safe-area-inset-bottom));
+  }
+
+  :global(html) {
+    scroll-padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
   }
 }

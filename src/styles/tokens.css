@@ -11,6 +11,8 @@
   --color-text: light-dark(#222220, #ecebe5);
   --color-text-muted: light-dark(#66645d, #a5a299);
   --color-border: light-dark(#e2ded4, #34322e);
+  /* Rand von Eingaben: mindestens 3:1 zum Hintergrund (WCAG 1.4.11). */
+  --color-border-control: light-dark(#8a877d, #706d65);
   --color-accent: light-dark(#55652f, #a9bb7a);
   --color-accent-contrast: light-dark(#fffefb, #181816);
   --color-danger: light-dark(#a23b2a, #e58c7c);
@@ -42,6 +44,10 @@
   --radius-sm: 6px;
   --radius-md: 10px;
   --duration: 160ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* So weit gibt ein gedrückter Knopf nach; große Flächen weniger. */
+  --press-scale: 0.97;
+  --press-scale-large: 0.99;
 
   /* Maße */
   --content-width: 68rem;
