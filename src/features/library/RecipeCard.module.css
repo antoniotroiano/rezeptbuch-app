@@ -111,7 +111,19 @@
     padding: 0;
   }
 
-  .title {
-    -webkit-line-clamp: 2;
+  /* Schlagwörter in einer Zeile, damit der Titel drei bekommt. */
+  .tags {
+    flex-wrap: nowrap;
+  }
+
+  .tags > * {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tags > .moreTags {
+    flex: none;
   }
 }

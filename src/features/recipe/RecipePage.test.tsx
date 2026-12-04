@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, type InitialEntry } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RepositoryContext } from '../../app/repository'
 import { recipeSchema, type Recipe } from '../../domain/recipe'
 import { IndexedDbRecipeRepository } from '../../storage/IndexedDbRecipeRepository'
@@ -126,5 +126,20 @@ describe('RecipePage: schnell erfasstes Rezept', () => {
     expect(screen.getByRole('link', { name: 'Quelle öffnen' }).getAttribute('href')).toBe(url)
     expect(screen.getByRole('link', { name: 'Zutaten ergänzen' })).toBeTruthy()
     expect(screen.getByText('Mit extra Limette')).toBeTruthy()
+  })
+})
+
+describe('RecipePage: Abschnittswechsel', () => {
+  it('nimmt den Fokus mit, damit Tab nicht an den Seitenanfang zurückführt', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const { user } = await openRecipe({ steps: ['Kochen'] })
+
+    await user.click(screen.getByRole('button', { name: 'Zubereitung' }))
+    const steps = screen.getByRole('region', { name: 'Zubereitung' })
+    expect(steps.parentElement).toBe(document.activeElement)
+
+    await user.click(screen.getByRole('button', { name: 'Zutaten' }))
+    expect(screen.getByRole('region', { name: 'Zutaten' })).toBe(document.activeElement)
+    scrollTo.mockRestore()
   })
 })

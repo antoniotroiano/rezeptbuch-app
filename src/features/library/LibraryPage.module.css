@@ -7,10 +7,6 @@
   margin-bottom: var(--space-5);
 }
 
-.heading {
-  font-size: var(--text-2xl);
-}
-
 .draft {
   display: flex;
   align-items: center;
@@ -136,12 +132,11 @@
     border-radius: 50%;
   }
 
-  /* Der Tab unten benennt die Seite schon; die Überschrift bleibt für Screenreader. */
+  /* Die Überschrift ist hier ausgeblendet, es bleibt nur der schwebende Knopf. */
   .head {
     margin: 0;
   }
 
-  .heading,
   .addLabel {
     position: absolute;
     width: 1px;

@@ -57,7 +57,7 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
   const navigate = useNavigate()
   const location = useLocation()
   // Beim Nachbearbeiten eines Imports benennt die Import-Seite den Tab.
-  useDocumentTitle(review ? null : existing ? 'Rezept bearbeiten' : 'Neues Rezept')
+  useDocumentTitle(review ? null : existing ? `${existing.title} bearbeiten` : 'Neues Rezept')
 
   // Der Stand ohne jede Eingabe; `initial` ergänzt den Titel aus einer Suche.
   const [pristine] = useState(() => createDraft(existing))

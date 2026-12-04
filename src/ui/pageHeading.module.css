@@ -1,0 +1,16 @@
+/* Name einer Hauptseite (Rezepte, Import, Einstellungen). */
+.heading {
+  font-size: var(--text-2xl);
+}
+
+/* Auf dem Handy benennt der Tab unten die Seite schon; die Überschrift bleibt für Screenreader. */
+@media (max-width: 40rem) {
+  .heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

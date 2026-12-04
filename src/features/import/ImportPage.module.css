@@ -6,10 +6,6 @@
   margin-inline: auto;
 }
 
-.heading {
-  font-size: var(--text-2xl);
-}
-
 .section {
   display: flex;
   flex-direction: column;
@@ -213,15 +209,19 @@ details[open] > .summary > .chevron {
   flex-basis: 100%;
 }
 
+/* Fokussiertes soll nicht unter der Speicherleiste verschwinden. */
+:global(html):has(.saveBar) {
+  scroll-padding-bottom: var(--save-bar-clearance);
+}
+
 @media (max-width: 40rem) {
   .saveBar {
     bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
   }
 
-  /* Fokussiertes soll nicht unter der Speicherleiste verschwinden. */
   :global(html):has(.saveBar) {
     scroll-padding-bottom: calc(
-      var(--bottom-nav-height) + var(--header-height) + env(safe-area-inset-bottom)
+      var(--bottom-nav-height) + var(--save-bar-clearance) + env(safe-area-inset-bottom)
     );
   }
 }

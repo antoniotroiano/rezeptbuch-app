@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useDocumentTitle } from '../../app/useDocumentTitle'
 import { useRecipe } from '../../app/useRecipes'
 import { parseServings, SERVINGS_PARAM, swipeStep } from '../../domain/cooking'
@@ -9,7 +9,7 @@ import { scaleIngredients } from '../../domain/scaling'
 import button from '../../ui/button.module.css'
 import chip from '../../ui/chip.module.css'
 import { cx } from '../../ui/cx'
-import { StatusMessage } from '../../ui/StatusMessage'
+import { RecipeMissing } from '../recipe/RecipeMissing'
 import { CookingIngredients } from './CookingIngredients'
 import styles from './CookingPage.module.css'
 import { useWakeLock } from './useWakeLock'
@@ -26,14 +26,7 @@ function CookingLoader({ id }: { id: string }) {
   if (recipe.status === 'error' || !recipe.data) {
     return (
       <main className={styles.missing}>
-        <StatusMessage>
-          <p>
-            {recipe.status === 'error'
-              ? 'Das Rezept konnte nicht geladen werden.'
-              : 'Dieses Rezept gibt es nicht.'}
-          </p>
-          <Link to="/">Zur Übersicht</Link>
-        </StatusMessage>
+        <RecipeMissing failed={recipe.status === 'error'} />
       </main>
     )
   }
@@ -59,7 +52,7 @@ function CookingView({ recipe }: { recipe: Recipe }) {
   const stepScroll = useRef<HTMLDivElement>(null)
 
   useWakeLock()
-  useDocumentTitle(recipe.title)
+  useDocumentTitle(`Kochen: ${recipe.title}`)
 
   // Jeder Schritt beginnt wieder oben.
   useEffect(() => {

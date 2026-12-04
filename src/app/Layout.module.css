@@ -4,7 +4,9 @@
 
 /* Angesprungene und fokussierte Elemente bleiben unter dem stehenden Header sichtbar. */
 :global(html) {
-  scroll-padding-top: calc(var(--safe-top) + var(--header-height) + var(--space-3));
+  scroll-padding-top: calc(
+    var(--safe-top) + var(--top-bar-height, var(--header-height)) + var(--space-3)
+  );
 }
 
 .header {
@@ -52,6 +54,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: var(--touch-target);
   min-height: var(--touch-target);
   border-block: 2px solid transparent;
   color: var(--color-text-muted);
@@ -63,7 +66,7 @@
     border-color var(--duration) ease;
 }
 
-.navLink[aria-current='page'] {
+.navLink[aria-current] {
   border-bottom-color: var(--color-accent);
   color: var(--color-text);
 }
@@ -91,6 +94,25 @@
   outline: none;
 }
 
+/* Quer gehaltenes Handy: Der Header nimmt zu viel Höhe weg und scrollt deshalb mit. */
+@media (width > 40rem) and (height <= 30rem) {
+  .header {
+    position: static;
+  }
+
+  /* Oben steht dann nichts mehr, das Platz braucht. */
+  :global(html) {
+    --top-bar-height: 0px;
+  }
+}
+
+/* Tablet: Unter dem Header steht auf der Rezeptseite noch der Abschnittswechsel. */
+@media (40rem < width < 52rem) and (height > 30rem) {
+  :global(html):has([data-context-bar='sections']) {
+    --top-bar-height: calc(var(--header-height) + var(--touch-target));
+  }
+}
+
 /* Auf dem Handy wandert die Navigation an den unteren Rand, in Daumenreichweite. */
 @media (max-width: 40rem) {
   /* Fest und deckend statt haftend: so zeichnet iOS den oberen Rand eher nicht weich. */
@@ -115,12 +137,17 @@
     flex-direction: column;
     gap: var(--space-1);
     height: var(--bottom-nav-height);
-    border-block: 0;
+    border-bottom-width: 0;
+    /* Bei großer Schrift wird die Spalte breiter, statt dass das Wort hinausläuft. */
+    min-width: max-content;
     font-size: var(--text-xs);
   }
 
-  .navLink[aria-current='page'] {
+  /* Strich und Schriftstärke: an der Farbe allein ist der aktive Tab kaum zu erkennen. */
+  .navLink[aria-current] {
+    border-top-color: var(--color-accent);
     color: var(--color-accent);
+    font-weight: 600;
   }
 
   /* Nach innen, sonst schneidet der Bildschirmrand den Ring ab. */
@@ -142,5 +169,32 @@
 
   :global(html) {
     scroll-padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
+  }
+
+  /* Bringt eine Seite ihre eigene Leiste mit (Rezept), ersetzt diese den App-Header. */
+  :global(html):has([data-context-bar='plain']) {
+    --top-bar-height: var(--touch-target);
+  }
+
+  :global(html):has([data-context-bar='sections']) {
+    --top-bar-height: calc(2 * var(--touch-target) + var(--context-bar-offset));
+  }
+
+  .shell:has([data-context-bar]) .header {
+    padding-top: 0;
+    border: 0;
+    background: none;
+  }
+
+  .shell:has([data-context-bar]) .headerInner {
+    height: 0;
+  }
+
+  .shell:has([data-context-bar]) .brand {
+    display: none;
+  }
+
+  .shell:has([data-context-bar]) .main {
+    padding-top: calc(var(--safe-top) + var(--top-bar-height) + 1px + var(--space-3));
   }
 }

@@ -1,13 +1,20 @@
 import { BookOpen, ClipboardPaste, Settings } from 'lucide-react'
 import { useEffect, useRef, type MouseEvent } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, Outlet, useLocation } from 'react-router'
 import styles from './Layout.module.css'
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Rezepte', Icon: BookOpen },
+  // Ansehen, Anlegen und Bearbeiten eines Rezepts gehören zu den Rezepten.
+  { to: '/', label: 'Rezepte', Icon: BookOpen, subpages: ['/rezept/', '/neu'] },
   { to: '/import', label: 'Import', Icon: ClipboardPaste },
   { to: '/einstellungen', label: 'Einstellungen', Icon: Settings },
 ]
+
+/** „page“ ist die offene Seite selbst, „true“ der Bereich, zu dem eine Unterseite gehört. */
+function currentState(pathname: string, { to, subpages }: (typeof NAV_ITEMS)[number]) {
+  if (pathname === to) return 'page'
+  return subpages?.some((start) => pathname.startsWith(start)) ? 'true' : undefined
+}
 
 export function Layout() {
   const { pathname } = useLocation()
@@ -42,17 +49,17 @@ export function Layout() {
             Rezeptbuch
           </Link>
           <nav className={styles.nav} aria-label="Hauptnavigation">
-            {NAV_ITEMS.map(({ to, label, Icon }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={to === '/'}
+            {NAV_ITEMS.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
                 className={styles.navLink}
-                onClick={to === '/' ? scrollUp : undefined}
+                aria-current={currentState(pathname, item)}
+                onClick={item.to === '/' ? scrollUp : undefined}
               >
-                <Icon className={styles.navIcon} aria-hidden="true" />
-                {label}
-              </NavLink>
+                <item.Icon className={styles.navIcon} aria-hidden="true" />
+                {item.label}
+              </Link>
             ))}
           </nav>
         </div>

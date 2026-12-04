@@ -25,6 +25,7 @@ import form from '../../ui/form.module.css'
 import { EditorForm } from '../editor/EditorForm'
 import { AnswerSection, ERRORS_ID } from './AnswerSection'
 import { CopyButton } from './CopyButton'
+import pageHeading from '../../ui/pageHeading.module.css'
 import styles from './ImportPage.module.css'
 import { PreviewCard, type DuplicateHint } from './PreviewCard'
 import { PromptSection } from './PromptSection'
@@ -222,7 +223,7 @@ export function ImportPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.heading}>Import</h1>
+      <h1 className={pageHeading.heading}>Import</h1>
       {restored && (
         <p className={styles.notice} role="status">
           Dein angefangener Import ist wieder da.

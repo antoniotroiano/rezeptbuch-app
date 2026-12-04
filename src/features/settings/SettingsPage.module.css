@@ -6,10 +6,6 @@
   margin-inline: auto;
 }
 
-.heading {
-  font-size: var(--text-2xl);
-}
-
 .section {
   display: flex;
   flex-direction: column;
@@ -20,6 +16,14 @@
 
 .sectionTitle {
   font-size: var(--text-xl);
+}
+
+/* Ohne sichtbare Überschrift läge die erste Linie direkt unter der des Headers. */
+@media (max-width: 40rem) {
+  .page > h1 + .section {
+    padding-top: 0;
+    border-top: 0;
+  }
 }
 
 .actions {

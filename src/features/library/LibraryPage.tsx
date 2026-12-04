@@ -20,6 +20,7 @@ import form from '../../ui/form.module.css'
 import { Select } from '../../ui/Select'
 import { StatusMessage } from '../../ui/StatusMessage'
 import { FilterBar } from './FilterBar'
+import pageHeading from '../../ui/pageHeading.module.css'
 import styles from './LibraryPage.module.css'
 import { RecipeCard } from './RecipeCard'
 import { loadSortOrder, saveSortOrder } from './sortPreference'
@@ -76,7 +77,7 @@ export function LibraryPage() {
   return (
     <>
       <div className={styles.head}>
-        <h1 className={styles.heading}>Rezepte</h1>
+        <h1 className={pageHeading.heading}>Rezepte</h1>
         {!empty && (
           <Link to="/neu" className={cx(button.button, button.primary, styles.add)}>
             <Plus size={20} aria-hidden="true" />

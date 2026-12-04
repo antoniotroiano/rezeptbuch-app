@@ -21,3 +21,15 @@
   align-items: center;
   min-height: var(--touch-target);
 }
+
+/* Direkt unter dem Header stünden sonst zwei Linien übereinander. */
+:global(main) > .status:first-child {
+  border-top: 0;
+}
+
+/* Ebenso in der leeren Bibliothek, deren Überschrift am Handy ausgeblendet ist. */
+@media (max-width: 40rem) {
+  :global(main) > div:first-child:has(> h1:only-child) + .status {
+    border-top: 0;
+  }
+}

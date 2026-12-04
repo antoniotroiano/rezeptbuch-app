@@ -15,6 +15,14 @@
   gap: var(--space-5);
 }
 
+/* Am Handy so groß wie der Rezepttitel, damit die Felder früher beginnen. */
+@media (max-width: 40rem) {
+  .heading {
+    margin-bottom: var(--space-5);
+    font-size: var(--text-xl);
+  }
+}
+
 .restored {
   display: flex;
   flex-wrap: wrap;
@@ -145,15 +153,19 @@
   flex-basis: 100%;
 }
 
+/* Fokussiertes soll nicht unter der Speicherleiste verschwinden. */
+:global(html):has(.form) {
+  scroll-padding-bottom: var(--save-bar-clearance);
+}
+
 @media (max-width: 40rem) {
   .actions {
     bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
   }
 
-  /* Das fokussierte Feld soll nicht unter der Speicherleiste verschwinden. */
   :global(html):has(.form) {
     scroll-padding-bottom: calc(
-      var(--bottom-nav-height) + var(--header-height) + env(safe-area-inset-bottom)
+      var(--bottom-nav-height) + var(--save-bar-clearance) + env(safe-area-inset-bottom)
     );
   }
 }

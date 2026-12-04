@@ -1,29 +1,3 @@
-/* Rückt an den Header heran, damit Titel und Zutaten kaum tiefer beginnen. */
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: var(--touch-target);
-  margin-block: calc(-1 * var(--space-4)) var(--space-2);
-  margin-left: calc(-1 * var(--space-1));
-  padding-right: var(--space-3);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  text-decoration: none;
-  transition: color var(--duration) ease;
-}
-
-.back:active {
-  opacity: 0.6;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .back:hover {
-    color: var(--color-text);
-  }
-}
-
 /* Fester Platz, bevor das Foto geladen ist. Flach, damit die Zutaten früh beginnen. */
 .photo {
   display: block;
@@ -113,6 +87,11 @@
   min-width: 0;
 }
 
+/* Beim Abschnittswechsel fokussiert; ein Ring um die ganze Spalte hülfe nicht. */
+.columns > [tabindex='-1']:focus {
+  outline: none;
+}
+
 /* Beim Kochen aus Armlänge lesbar. */
 .ingredients,
 .steps,
@@ -146,9 +125,11 @@
   /* Die Zutaten bleiben neben den Schritten stehen; zu lange Listen scrollen selbst. */
   .columns > .ingredients {
     position: sticky;
-    top: calc(var(--safe-top) + var(--header-height) + var(--space-3));
+    top: calc(var(--safe-top) + var(--top-bar-height, var(--header-height)) + var(--space-3));
     align-self: start;
-    max-height: calc(100dvh - var(--safe-top) - var(--header-height) - 2 * var(--space-3));
+    max-height: calc(
+      100dvh - var(--safe-top) - var(--top-bar-height, var(--header-height)) - 2 * var(--space-3)
+    );
     /* Platz für Fokusringe, die der Scrollbereich sonst abschneidet. */
     margin: calc(-1 * var(--space-1));
     padding: var(--space-1) var(--space-1) var(--space-8);
@@ -172,13 +153,15 @@
 
 .servings {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   margin-bottom: var(--space-4);
 }
 
+/* Nie breiter als der Platz: Bei großer Schrift zöge die Zeile sonst die ganze Seite samt Leisten auf. */
 .servingsValue {
-  min-width: 7rem;
+  min-width: min(7rem, 30vw);
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -297,8 +280,24 @@
   margin-left: auto;
 }
 
-/* Auf dem Handy passt nicht alles in eine Zeile: dann sichtbar getrennt darunter. */
 @media (max-width: 40rem) {
+  /* Kleiner als die Seitennamen, damit auch nach langen Titeln die Zutaten früh beginnen. */
+  .title {
+    font-size: var(--text-xl);
+    line-height: 1.15;
+  }
+
+  /* Immer rechts, auch wenn daneben keine Angaben stehen. */
+  .meta .favorite {
+    margin-left: auto;
+  }
+
+  .columns {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+  }
+
+  /* Auf dem Handy passt nicht alles in eine Zeile: dann sichtbar getrennt darunter. */
   .delete {
     flex-basis: 100%;
     margin-top: var(--space-2);

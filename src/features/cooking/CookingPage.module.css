@@ -187,6 +187,14 @@
   }
 }
 
+/* Schmal: kleiner und eine Zeile mehr, damit auch lange Namen ganz dastehen. */
+@media (max-width: 40rem) {
+  .title {
+    -webkit-line-clamp: 3;
+    font-size: var(--text-md);
+  }
+}
+
 /* Handy im Querformat: Kopf, Umschalter und Fuß lassen dem Schritt mehr Höhe. */
 @media (max-height: 30rem) {
   .header {

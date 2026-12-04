@@ -1,0 +1,155 @@
+/* Auf breiten Seiten nur der Zurück-Link; er rückt an den Header heran. */
+.bar {
+  margin-block: calc(-1 * var(--space-4)) var(--space-2);
+}
+
+/* Ohne Flex käme unter dem Link der Zeilenabstand dazu. */
+.row {
+  display: flex;
+  align-items: center;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-target);
+  margin-left: calc(-1 * var(--space-1));
+  padding-right: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  transition: color var(--duration) ease;
+}
+
+.back:active,
+.section:active {
+  opacity: 0.6;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .back:hover {
+    color: var(--color-text);
+  }
+}
+
+.title,
+.sections {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .bar {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 11;
+    margin: 0;
+    padding-top: calc(var(--safe-top) + var(--context-bar-offset));
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .row {
+    height: var(--touch-target);
+    padding-left: max(var(--space-4), env(safe-area-inset-left));
+    padding-right: max(var(--space-4), env(safe-area-inset-right));
+  }
+
+  .back {
+    flex: none;
+  }
+
+  /* Mit Titel daneben bleibt nur der Pfeil; der Name des Links bleibt erhalten. */
+  .titleGone .back {
+    min-width: var(--touch-target);
+    padding: 0;
+  }
+
+  .titleGone .backLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .title {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* Nach innen, sonst schneidet der Bildschirmrand den Ring ab. */
+  .back:focus-visible {
+    outline-offset: -3px;
+  }
+}
+
+/*
+ * Zutaten | Zubereitung, solange die Zutaten noch nicht neben den Schritten stehen. Bei geringer
+ * Höhe (Handy quer) fehlt dafür der Platz, außer in der ohnehin schmalen Ansicht.
+ */
+@media (max-width: 40rem), (width < 52rem) and (height > 30rem) {
+  .sections {
+    display: flex;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  .section {
+    /* Gleich breit; bei großer Schrift bekommt das längere Wort mehr, statt abgeschnitten zu werden. */
+    flex: 1 1 0;
+    min-width: max-content;
+    height: var(--touch-target);
+    padding: 0;
+    background: none;
+    border: 0;
+    border-block: 2px solid transparent;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    line-height: 1.2;
+    transition:
+      color var(--duration) ease,
+      border-color var(--duration) ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .section:hover {
+      color: var(--color-text);
+    }
+  }
+
+  .section[aria-current] {
+    border-bottom-color: var(--color-accent);
+    color: var(--color-text);
+  }
+
+  .section:focus-visible {
+    outline-offset: -3px;
+  }
+}
+
+/* Auf dem Tablet bleibt der Header; der Wechsel steht fest darunter. */
+@media (40rem < width < 52rem) and (height > 30rem) {
+  .bar {
+    /* Beginnt unter dem Wechsel statt dahinter. */
+    margin-top: var(--space-1);
+  }
+
+  .sections {
+    position: fixed;
+    inset: calc(var(--safe-top) + var(--header-height) + 1px) 0 auto 0;
+    z-index: 9;
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+  }
+}

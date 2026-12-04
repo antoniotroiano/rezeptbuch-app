@@ -1,7 +1,6 @@
 import {
   Check,
   ChefHat,
-  ChevronLeft,
   CookingPot,
   ExternalLink,
   Heart,
@@ -27,10 +26,11 @@ import chip from '../../ui/chip.module.css'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { cx } from '../../ui/cx'
 import form from '../../ui/form.module.css'
-import { StatusMessage } from '../../ui/StatusMessage'
 import { useWakeLock } from '../cooking/useWakeLock'
 import { formatDate, formatMinutes } from './format'
 import { IngredientList } from './IngredientList'
+import { RecipeBar } from './RecipeBar'
+import { RecipeMissing } from './RecipeMissing'
 import { SOURCE_LABELS } from './labels'
 import styles from './RecipePage.module.css'
 import { recallServings, rememberServings } from './servingsMemory'
@@ -43,23 +43,10 @@ export function RecipePage() {
 
 function RecipeLoader({ id }: { id: string }) {
   const recipe = useRecipe(id)
-  const missing = recipe.status === 'error' || (recipe.status === 'ready' && !recipe.data)
-  // Ein gefundenes Rezept benennt den Tab selbst.
-  useDocumentTitle(missing ? 'Rezept nicht gefunden' : null)
 
   if (recipe.status === 'loading') return null
   if (recipe.status === 'error' || !recipe.data) {
-    return (
-      <StatusMessage>
-        <h1>
-          {recipe.status === 'error'
-            ? 'Das Rezept konnte nicht geladen werden.'
-            : 'Dieses Rezept gibt es nicht.'}
-        </h1>
-        {recipe.status === 'error' && <p>Bitte die Seite neu laden.</p>}
-        <Link to="/">Zur Übersicht</Link>
-      </StatusMessage>
-    )
+    return <RecipeMissing failed={recipe.status === 'error'} />
   }
   return <RecipeDetail initial={recipe.data} />
 }
@@ -80,6 +67,9 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
   const [undo, setUndo] = useState<Pick<Recipe, 'lastCookedAt'>>()
   const cookedButton = useRef<HTMLButtonElement>(null)
   const moreButton = useRef<HTMLButtonElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const ingredientsRef = useRef<HTMLElement>(null)
+  const stepsRef = useRef<HTMLDivElement>(null)
   const photo = useStoredImage(recipe.imageId)
   useDocumentTitle(recipe.title)
 
@@ -202,11 +192,12 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
 
   return (
     <article>
-      {/* Die installierte App hat keinen Zurück-Knopf des Browsers. */}
-      <Link to="/" className={styles.back} onClick={backToLibrary}>
-        <ChevronLeft size={20} aria-hidden="true" />
-        Rezepte
-      </Link>
+      <RecipeBar
+        title={recipe.title}
+        titleRef={titleRef}
+        sections={cookable ? { ingredients: ingredientsRef, steps: stepsRef } : undefined}
+        onBack={backToLibrary}
+      />
       <header className={styles.header}>
         {recipe.imageId &&
           (photo ? (
@@ -215,7 +206,9 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
             <div className={styles.photo} />
           ))}
         <div className={styles.intro}>
-          <h1 className={styles.title}>{recipe.title}</h1>
+          <h1 ref={titleRef} className={styles.title}>
+            {recipe.title}
+          </h1>
           <div className={styles.meta}>
             <ul className={styles.facts}>
               {facts.map((fact) => (
@@ -243,7 +236,12 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
 
       {cookable ? (
         <div className={styles.columns}>
-          <section aria-labelledby="ingredients-heading" className={styles.ingredients}>
+          <section
+            ref={ingredientsRef}
+            tabIndex={-1}
+            aria-labelledby="ingredients-heading"
+            className={styles.ingredients}
+          >
             <div className={styles.sectionHead}>
               <h2 id="ingredients-heading" className={styles.sectionTitle}>
                 Zutaten
@@ -293,7 +291,7 @@ function RecipeDetail({ initial }: { initial: Recipe }) {
             )}
           </section>
 
-          <div>
+          <div ref={stepsRef} tabIndex={-1}>
             {/* Vor den Schritten: Notizen vom letzten Mal braucht man vor dem Kochen. */}
             {notes && <section className={styles.notesSection}>{notes}</section>}
             <section aria-labelledby="steps-heading">

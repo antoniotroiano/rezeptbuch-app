@@ -54,10 +54,14 @@
   --header-height: 4rem;
   --bottom-nav-height: 3.75rem;
   --touch-target: 44px;
+  /* Höhe der klebenden Speicherleiste samt etwas Luft. */
+  --save-bar-clearance: calc(var(--touch-target) + 3 * var(--space-4));
   --thumbnail-size: 5.5rem;
 
   /* Abstand nach oben, unter dem Inhalte ungestört lesbar sind (Notch, Statusleiste). */
   --safe-top: env(safe-area-inset-top);
+  /* Zusätzlicher Abstand für die niedrigere Rezeptleiste, siehe unten. */
+  --context-bar-offset: 0px;
 }
 
 /*
@@ -68,6 +72,8 @@
   @media (display-mode: standalone) {
     :root {
       --safe-top: calc(env(safe-area-inset-top) + var(--space-4));
+      /* Ihr Text säße sonst näher am Weichzeichner als der im App-Header. */
+      --context-bar-offset: var(--space-2);
     }
   }
 }

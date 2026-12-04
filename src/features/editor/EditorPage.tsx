@@ -1,7 +1,7 @@
-import { Link, useLocation, useParams } from 'react-router'
+import { useLocation, useParams } from 'react-router'
 import { useRecipe, useRecipes } from '../../app/useRecipes'
 import { tagsByUse } from '../../domain/tags'
-import { StatusMessage } from '../../ui/StatusMessage'
+import { RecipeMissing } from '../recipe/RecipeMissing'
 import { EditorForm } from './EditorForm'
 
 export function EditorPage() {
@@ -20,16 +20,7 @@ function EditExisting({ id, knownTags }: { id: string; knownTags: string[] }) {
 
   if (recipe.status === 'loading') return null
   if (recipe.status === 'error' || !recipe.data) {
-    return (
-      <StatusMessage>
-        <p>
-          {recipe.status === 'error'
-            ? 'Das Rezept konnte nicht geladen werden.'
-            : 'Dieses Rezept gibt es nicht.'}
-        </p>
-        <Link to="/">Zur Übersicht</Link>
-      </StatusMessage>
-    )
+    return <RecipeMissing failed={recipe.status === 'error'} />
   }
   return <EditorForm existing={recipe.data} knownTags={knownTags} />
 }

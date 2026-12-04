@@ -10,7 +10,7 @@ import { formatDate, formatMinutes } from '../recipe/format'
 import { useStoredImage } from '../recipe/useStoredImage'
 import styles from './RecipeCard.module.css'
 
-const MAX_TAGS = 3
+const MAX_TAGS = 2
 
 interface RecipeCardProps {
   recipe: Recipe
