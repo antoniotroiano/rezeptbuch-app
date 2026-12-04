@@ -121,7 +121,9 @@
   line-height: 1.3;
 }
 
+/* Gehört zu Titel und Link, deshalb näher dran als an der Trennlinie darunter. */
 .importLink {
+  margin-block: calc(-1 * var(--space-4)) calc(-1 * var(--space-2));
   display: inline-flex;
   align-items: center;
   align-self: flex-start;

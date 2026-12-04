@@ -166,9 +166,12 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
       const { servings, prepMinutes, cookMinutes } = result.errors
       // Ein Fehler darf nicht im zugeklappten Block verschwinden.
       if (servings || prepMinutes || cookMinutes) setDetailsOpen(true)
-      requestAnimationFrame(() =>
-        formElement.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
-      )
+      requestAnimationFrame(() => {
+        const field = formElement.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+        // Mittig, damit auch die Beschriftung zu sehen ist und nicht unter der Kopfzeile liegt.
+        field?.focus({ preventScroll: true })
+        field?.scrollIntoView?.({ block: 'center' })
+      })
       return
     }
 

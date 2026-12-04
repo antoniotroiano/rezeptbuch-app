@@ -170,6 +170,9 @@ export function readMinutes(input: string): number | undefined | null {
   return wholeFrom(Math.round(total), 0)
 }
 
+// Kurz, weil die Meldung in einer schmalen Spalte steht.
+const MINUTES_ERROR = 'In Minuten, z.\u00a0B.\u00a045.'
+
 interface BuildContext {
   existing?: Recipe
   id: string
@@ -191,11 +194,11 @@ export function buildRecipe(draft: RecipeDraft, { existing, id, now }: BuildCont
   if (rawUrl && !url) errors.sourceUrl = 'Das ist kein gültiger Link.'
 
   const servings = readServings(draft.servings)
-  if (servings === null) errors.servings = 'Bitte eine ganze Zahl ab 1 eingeben.'
+  if (servings === null) errors.servings = 'Ganze Zahl ab\u00a01, z.\u00a0B.\u00a04.'
   const prepMinutes = readMinutes(draft.prepMinutes)
-  if (prepMinutes === null) errors.prepMinutes = 'Bitte ganze Minuten eingeben.'
+  if (prepMinutes === null) errors.prepMinutes = MINUTES_ERROR
   const cookMinutes = readMinutes(draft.cookMinutes)
-  if (cookMinutes === null) errors.cookMinutes = 'Bitte ganze Minuten eingeben.'
+  if (cookMinutes === null) errors.cookMinutes = MINUTES_ERROR
 
   if (Object.keys(errors).length > 0) return { ok: false, errors }
 

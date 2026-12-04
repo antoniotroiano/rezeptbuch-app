@@ -1,5 +1,5 @@
 import { ImagePlus, Trash2, Undo2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useId, useRef, useState, type MouseEvent } from 'react'
 import { BlobImage } from '../../ui/BlobImage'
 import button from '../../ui/button.module.css'
 import { cx } from '../../ui/cx'
@@ -22,6 +22,8 @@ export function PhotoField(props: PhotoFieldProps) {
   const { photo, hasPhoto, busy, onBusyChange, onSelect, onRemove, onUndo } = props
   const input = useRef<HTMLInputElement>(null)
   const latest = useRef(0)
+  const chooseButton = useRef<HTMLButtonElement>(null)
+  const labelId = useId()
   const [error, setError] = useState<string>()
 
   async function choose(file: File) {
@@ -40,9 +42,16 @@ export function PhotoField(props: PhotoFieldProps) {
     }
   }
 
+  // „Entfernen“ und „Zurückholen“ verschwinden beim Auslösen; per Tastatur ginge der Fokus verloren.
+  function keepFocus(event: MouseEvent) {
+    if (event.detail === 0) chooseButton.current?.focus()
+  }
+
   return (
-    <div className={form.field}>
-      <span className={form.label}>Foto</span>
+    <div className={form.field} role="group" aria-labelledby={labelId}>
+      <span id={labelId} className={form.label}>
+        Foto
+      </span>
       {photo && <BlobImage blob={photo} alt="Vorschau des Fotos" className={styles.preview} />}
       <input
         ref={input}
@@ -57,7 +66,12 @@ export function PhotoField(props: PhotoFieldProps) {
         }}
       />
       <div className={styles.actions}>
-        <button type="button" className={button.button} onClick={() => input.current?.click()}>
+        <button
+          ref={chooseButton}
+          type="button"
+          className={button.button}
+          onClick={() => input.current?.click()}
+        >
           <ImagePlus size={18} aria-hidden="true" />
           {busy ? 'Wird verkleinert …' : hasPhoto ? 'Foto ersetzen' : 'Foto wählen'}
         </button>
@@ -65,10 +79,11 @@ export function PhotoField(props: PhotoFieldProps) {
           <button
             type="button"
             className={cx(button.button, button.danger)}
-            onClick={() => {
+            onClick={(event) => {
               latest.current++
               onBusyChange(false)
               onRemove()
+              keepFocus(event)
             }}
           >
             <Trash2 size={18} aria-hidden="true" />
@@ -76,7 +91,14 @@ export function PhotoField(props: PhotoFieldProps) {
           </button>
         )}
         {onUndo && !hasPhoto && !busy && (
-          <button type="button" className={button.button} onClick={onUndo}>
+          <button
+            type="button"
+            className={button.button}
+            onClick={(event) => {
+              onUndo()
+              keepFocus(event)
+            }}
+          >
             <Undo2 size={18} aria-hidden="true" />
             Foto zurückholen
           </button>
