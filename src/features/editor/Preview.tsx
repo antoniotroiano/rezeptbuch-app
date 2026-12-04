@@ -1,5 +1,5 @@
-import { ChevronDown } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { DisclosureSummary } from '../../ui/DisclosureSummary'
 import styles from './Preview.module.css'
 
 interface PreviewProps {
@@ -12,11 +12,10 @@ interface PreviewProps {
 export function Preview({ label, summary, children }: PreviewProps) {
   return (
     <section className={styles.preview} aria-label={label}>
-      <details className={styles.details}>
-        <summary className={styles.summary}>
+      <details>
+        <DisclosureSummary className={styles.summary}>
           <span>{summary}</span>
-          <ChevronDown className={styles.chevron} size={20} aria-hidden="true" />
-        </summary>
+        </DisclosureSummary>
         <div className={styles.list}>{children}</div>
       </details>
     </section>

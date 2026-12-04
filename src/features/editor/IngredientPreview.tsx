@@ -20,7 +20,7 @@ export function IngredientPreview({ text }: { text: string }) {
         </>
       }
     >
-      <IngredientList groups={groups} />
+      <IngredientList groups={groups} headingLevel={2} />
     </Preview>
   )
 }

@@ -1,0 +1,36 @@
+/* Kopfzeile eines `details`: Inhalt links, Pfeil rechts, der sich beim Öffnen dreht. */
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  list-style: none;
+  cursor: pointer;
+  transition: transform var(--duration) var(--ease-out);
+  touch-action: manipulation;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary:active {
+  transform: scale(var(--press-scale-large));
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-text-muted);
+  transition: transform var(--duration) var(--ease-out);
+}
+
+details[open] > .summary > .chevron {
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .summary:hover > .chevron {
+    color: var(--color-text);
+  }
+}

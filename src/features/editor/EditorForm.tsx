@@ -1,4 +1,3 @@
-import { ChevronDown } from 'lucide-react'
 import {
   useEffect,
   useRef,
@@ -26,10 +25,12 @@ import { saveWithPhoto } from '../../storage/saveWithPhoto'
 import button from '../../ui/button.module.css'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { cx } from '../../ui/cx'
+import { DisclosureSummary } from '../../ui/DisclosureSummary'
 import { Field } from '../../ui/Field'
 import { GrowingTextarea } from '../../ui/GrowingTextarea'
 import form from '../../ui/form.module.css'
 import { Select } from '../../ui/Select'
+import srOnly from '../../ui/srOnly.module.css'
 import { SOURCE_LABELS } from '../recipe/labels'
 import { useStoredImage } from '../recipe/useStoredImage'
 import styles from './EditorForm.module.css'
@@ -81,6 +82,8 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
   const [errors, setErrors] = useState<DraftErrors>({})
   const [saveFailed, setSaveFailed] = useState(false)
   const [saving, setSaving] = useState(false)
+  // Was sich ohne Fokuswechsel ändert, wird hier angesagt.
+  const [announcement, setAnnouncement] = useState('')
 
   const storedPhoto = useStoredImage(existing?.imageId)
   const photo = newPhoto === undefined ? storedPhoto : (newPhoto ?? undefined)
@@ -91,6 +94,14 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
   const savingRef = useRef(false)
   /** Gespeichert, übernommen oder verworfen: Jetzt wird ohne Rückfrage verlassen. */
   const done = useRef(false)
+
+  // Erst nach dem Einhängen füllen: Eine schon volle Live-Region wird nicht vorgelesen.
+  const [restoredOnMount] = useState(() => restored !== undefined)
+  useEffect(() => {
+    if (!restoredOnMount) return
+    const timer = setTimeout(() => setAnnouncement('Dein angefangener Entwurf ist wieder da.'), 200)
+    return () => clearTimeout(timer)
+  }, [restoredOnMount])
 
   const typed = !sameDraft(draft, initial)
   const dirty = newPhoto !== initialPhoto || typed
@@ -118,6 +129,7 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
     setRestored(undefined)
     setRemovedPhoto(undefined)
     setErrors({})
+    setAnnouncement('')
     setConfirmDraftDiscard(false)
     // Der auslösende Knopf verschwindet mit dem Hinweis.
     requestAnimationFrame(() => formElement.current?.querySelector('textarea')?.focus())
@@ -249,6 +261,9 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
       <h1 className={styles.heading}>
         {review ? 'Import nachbearbeiten' : existing ? 'Rezept bearbeiten' : 'Neues Rezept'}
       </h1>
+      <p className={srOnly.srOnly} role="status">
+        {announcement}
+      </p>
       <form
         ref={formElement}
         className={styles.form}
@@ -263,7 +278,7 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
       >
         {restored && (
           <div className={styles.restored}>
-            <p role="status">
+            <p>
               Dein angefangener Entwurf ist wieder da.
               {restored.photoChanged && ' Änderungen am Foto sind nicht dabei.'}
             </p>
@@ -370,6 +385,7 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
             hasPhoto={hasPhoto}
             busy={photoBusy}
             onBusyChange={setPhotoBusy}
+            onAnnounce={setAnnouncement}
             onSelect={(selected) => {
               setNewPhoto(selected)
               setRemovedPhoto(undefined)
@@ -393,13 +409,12 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
           open={detailsOpen}
           onToggle={(event) => setDetailsOpen(event.currentTarget.open)}
         >
-          <summary className={styles.summary}>
+          <DisclosureSummary>
             <span className={styles.summaryText}>
               <span className={styles.summaryTitle}>Details</span>
               <span className={form.hint}>Portionen, Zeiten, Kategorie, Tags und mehr</span>
             </span>
-            <ChevronDown className={styles.chevron} size={20} aria-hidden="true" />
-          </summary>
+          </DisclosureSummary>
           <div className={styles.group}>
             <div className={styles.numbers}>
               <Field label="Portionen" error={errors.servings}>
@@ -476,6 +491,7 @@ export function EditorForm({ existing, initialTitle, knownTags, review }: Editor
               tags={draft.tags}
               input={draft.tagInput}
               known={knownTags}
+              onAnnounce={setAnnouncement}
               onChange={(tags, tagInput) => setDraft((current) => ({ ...current, tags, tagInput }))}
             />
 

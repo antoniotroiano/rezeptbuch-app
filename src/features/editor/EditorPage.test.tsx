@@ -98,6 +98,17 @@ describe('EditorPage', () => {
     expect(items.map((item) => item.textContent)).toEqual(['200 gMehl', 'Salz (nach Geschmack)'])
   })
 
+  it('sagt an, wenn ein Tag übernommen oder entfernt wird', async () => {
+    const { user } = openEditor()
+    await user.click(screen.getByText('Details'))
+
+    await user.type(field('Tags'), 'schnell,')
+    expect(screen.getByRole('status').textContent).toBe('Tag übernommen: schnell')
+
+    await user.click(screen.getByRole('button', { name: 'Tag schnell entfernen' }))
+    expect(screen.getByRole('status').textContent).toBe('Tag entfernt: schnell')
+  })
+
   it('speichert per Tastenkürzel auch bei Doppeldruck nur einmal', async () => {
     const { repository, user } = openEditor()
 
@@ -133,7 +144,8 @@ describe('EditorPage', () => {
 
     expect(field('Titel')).toHaveProperty('value', 'Fund von Instagram')
     expect(field('Zutaten')).toHaveProperty('value', '200 g Mehl')
-    expect(screen.getByRole('status').textContent).toContain('wieder da')
+    // Angesagt wird erst kurz nach dem Einhängen.
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('wieder da'))
   })
 
   it('behält den Titel aus der Suche im Entwurf, auch ohne erneute Suche', async () => {
@@ -156,7 +168,7 @@ describe('EditorPage', () => {
     openEditor()
 
     expect(field('Titel')).toHaveProperty('value', '')
-    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Entwurf verwerfen' })).toBeNull()
   })
 
   it('vergisst den Entwurf, wenn beim Verlassen verworfen wird', async () => {

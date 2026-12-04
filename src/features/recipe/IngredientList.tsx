@@ -5,7 +5,7 @@ import styles from './IngredientList.module.css'
 interface IngredientListProps {
   groups: IngredientGroup[]
   /** Eine Ebene unter der Überschrift, zu der die Liste gehört. */
-  headingLevel?: 3 | 4
+  headingLevel?: 2 | 3 | 4
 }
 
 export function IngredientList({ groups, headingLevel = 3 }: IngredientListProps) {

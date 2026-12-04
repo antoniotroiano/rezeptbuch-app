@@ -16,10 +16,11 @@ interface PhotoFieldProps {
   onRemove: () => void
   /** Gesetzt, solange sich ein entferntes Foto zurückholen lässt. */
   onUndo?: () => void
+  onAnnounce: (message: string) => void
 }
 
 export function PhotoField(props: PhotoFieldProps) {
-  const { photo, hasPhoto, busy, onBusyChange, onSelect, onRemove, onUndo } = props
+  const { photo, hasPhoto, busy, onBusyChange, onSelect, onRemove, onUndo, onAnnounce } = props
   const input = useRef<HTMLInputElement>(null)
   const latest = useRef(0)
   const chooseButton = useRef<HTMLButtonElement>(null)
@@ -31,12 +32,18 @@ export function PhotoField(props: PhotoFieldProps) {
     const request = ++latest.current
     setError(undefined)
     onBusyChange(true)
+    onAnnounce('Foto wird verkleinert …')
     try {
       const resized = await resizeImage(file)
-      if (request === latest.current) onSelect(resized)
+      if (request !== latest.current) return
+      onSelect(resized)
+      onAnnounce('Foto übernommen.')
     } catch (cause) {
       console.error(cause)
-      if (request === latest.current) setError('Dieses Bild lässt sich nicht lesen.')
+      if (request !== latest.current) return
+      setError('Dieses Bild lässt sich nicht lesen.')
+      // Den Fehler sagt schon seine eigene Meldung an.
+      onAnnounce('')
     } finally {
       if (request === latest.current) onBusyChange(false)
     }
@@ -83,6 +90,7 @@ export function PhotoField(props: PhotoFieldProps) {
               latest.current++
               onBusyChange(false)
               onRemove()
+              onAnnounce('Foto entfernt.')
               keepFocus(event)
             }}
           >
@@ -96,6 +104,7 @@ export function PhotoField(props: PhotoFieldProps) {
             className={button.button}
             onClick={(event) => {
               onUndo()
+              onAnnounce('Foto zurückgeholt.')
               keepFocus(event)
             }}
           >

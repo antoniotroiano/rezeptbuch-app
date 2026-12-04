@@ -2,7 +2,7 @@
   margin-top: var(--space-5);
 }
 
-/* Sieht als h3 wie als h4 gleich aus; die Grundstile kennen nur bis h3. */
+/* Sieht auf jeder Ebene gleich aus; die Grundstile kennen nur bis h3. */
 .groupName {
   margin: 0;
   font-family: var(--font-serif);

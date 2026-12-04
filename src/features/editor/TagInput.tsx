@@ -12,9 +12,10 @@ interface TagInputProps {
   input: string
   known: string[]
   onChange: (tags: string[], input: string) => void
+  onAnnounce: (message: string) => void
 }
 
-export function TagInput({ tags, input, known, onChange }: TagInputProps) {
+export function TagInput({ tags, input, known, onChange, onAnnounce }: TagInputProps) {
   const field = useRef<HTMLInputElement>(null)
   // Erst bei Gebrauch zeigen; danach bleiben, damit beim Verlassen nichts verrutscht.
   const [used, setUsed] = useState(false)
@@ -24,7 +25,15 @@ export function TagInput({ tags, input, known, onChange }: TagInputProps) {
     .filter((tag) => !selected.has(tag.toLowerCase()) && tag.toLowerCase().includes(query))
     .slice(0, MAX_SUGGESTIONS)
 
-  const commit = (value: string) => onChange(addTags(tags, value, known), '')
+  function change(next: string[], nextInput: string) {
+    const added = next.filter((tag) => !tags.includes(tag))
+    const removed = tags.filter((tag) => !next.includes(tag))
+    if (added.length > 0) onAnnounce(`Tag übernommen: ${added.join(', ')}`)
+    else if (removed.length > 0) onAnnounce(`Tag entfernt: ${removed.join(', ')}`)
+    onChange(next, nextInput)
+  }
+
+  const commit = (value: string) => change(addTags(tags, value, known), '')
 
   return (
     <div className={styles.wrapper}>
@@ -42,7 +51,7 @@ export function TagInput({ tags, input, known, onChange }: TagInputProps) {
               const value = event.target.value
               const comma = value.lastIndexOf(',')
               if (comma < 0) onChange(tags, value)
-              else onChange(addTags(tags, value.slice(0, comma), known), value.slice(comma + 1))
+              else change(addTags(tags, value.slice(0, comma), known), value.slice(comma + 1))
             }}
             onKeyDown={(event) => {
               if (event.key !== 'Enter' || event.metaKey || event.ctrlKey) return
@@ -61,7 +70,7 @@ export function TagInput({ tags, input, known, onChange }: TagInputProps) {
                 className={chip.chip}
                 aria-label={`Tag ${tag} entfernen`}
                 onClick={(event) => {
-                  onChange(
+                  change(
                     tags.filter((other) => other !== tag),
                     input,
                   )
