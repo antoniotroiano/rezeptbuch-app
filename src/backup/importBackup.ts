@@ -49,7 +49,7 @@ export function parseBackup(text: string): BackupResult {
   try {
     json = JSON.parse(text)
   } catch {
-    return fail('Die Datei ist kein gültiges JSON.')
+    return fail('Die Datei ist kein gültiges JSON. Wähle eine „rezeptbuch-backup“-Datei.')
   }
 
   const header = json as { app?: unknown; formatVersion?: unknown } | null
@@ -60,14 +60,15 @@ export function parseBackup(text: string): BackupResult {
   if (isNewer(header.formatVersion, BACKUP_VERSION)) return fail(NEWER)
 
   const backup = backupSchema.safeParse(json)
-  if (!backup.success) return fail('Die Backup-Datei ist beschädigt.')
+  if (!backup.success) return fail('Die Backup-Datei ist beschädigt. Probiere ein anderes Backup.')
 
   const recipes: Recipe[] = []
   const images = new Map<string, Blob>()
   for (const [index, raw] of backup.data.recipes.entries()) {
     if (isNewer(raw.schemaVersion, SCHEMA_VERSION)) return fail(NEWER)
     const result = recipeSchema.safeParse(migrate(raw))
-    if (!result.success) return fail(`Rezept ${index + 1} im Backup ist beschädigt.`)
+    if (!result.success)
+      return fail(`Rezept ${index + 1} im Backup ist beschädigt. Probiere ein anderes Backup.`)
 
     const { imageId, ...rest } = result.data
     const image = imageId ? backup.data.images[imageId] : undefined

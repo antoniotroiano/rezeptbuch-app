@@ -38,10 +38,15 @@
   gap: var(--space-2);
 }
 
-.reminder {
-  padding: var(--space-2) var(--space-3);
-  border-left: 3px solid var(--color-accent);
-  font-size: var(--text-sm);
+/* Sehr schmale Handys: enger, damit die drei Optionen in einer Zeile bleiben. */
+@media (max-width: 22.5rem) {
+  .options {
+    gap: var(--space-1);
+  }
+
+  .options > button {
+    padding-inline: var(--space-3);
+  }
 }
 
 .muted {
@@ -64,6 +69,22 @@
   border-radius: var(--radius-md);
   /* Beim Heranscrollen bleibt etwas Luft zu Kopf und Navigation. */
   scroll-margin-block: var(--space-3);
+}
+
+/* Bei großer Schrift auf schmalem Handy trennen, statt aus dem Rahmen zu laufen. Knöpfe rücken
+   zuerst in eine eigene Zeile; getrennt wird nur, wenn auch die nicht reicht. */
+.chosen p,
+.chosen button {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  /* Wie in den Überschriften: kurze Wörter bleiben ganz. */
+  hyphenate-limit-chars: 10 4 4;
+}
+
+/* Große Schrift lässt sonst auch die Innenabstände wachsen, bis für Wörter kein Platz bleibt. */
+.chosen,
+.chosen button {
+  padding-inline: min(var(--space-4), 5vw);
 }
 
 /* Zwei Klassen, damit die Regel unabhängig von der Ladereihenfolge vor `.button` gilt. */

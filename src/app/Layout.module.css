@@ -140,7 +140,8 @@
     border-bottom-width: 0;
     /* Bei großer Schrift wird die Spalte breiter, statt dass das Wort hinausläuft. */
     min-width: max-content;
-    font-size: var(--text-xs);
+    /* Gedeckelt nur, wenn große Schrift auf ein sehr schmales Handy trifft. */
+    font-size: min(var(--text-xs), 7vw);
   }
 
   /* Strich und Schriftstärke: an der Farbe allein ist der aktive Tab kaum zu erkennen. */

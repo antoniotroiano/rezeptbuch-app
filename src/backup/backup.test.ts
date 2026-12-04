@@ -146,7 +146,7 @@ describe('Backup', () => {
     expect(error('{"title":"Suppe"}')).toMatch(/keine Backup-Datei/)
     expect(error(file([], { formatVersion: 2 }))).toMatch(/neueren Version/)
     expect(error(file([{ ...recipe(), schemaVersion: 2 }]))).toMatch(/neueren Version/)
-    expect(error(file([recipe(), { id: 'x' }]))).toBe('Rezept 2 im Backup ist beschädigt.')
+    expect(error(file([recipe(), { id: 'x' }]))).toMatch(/^Rezept 2 im Backup ist beschädigt/)
     expect(error(file([], { images: { x: { type: 'image/webp', data: '%%%' } } }))).toMatch(
       /beschädigt/,
     )

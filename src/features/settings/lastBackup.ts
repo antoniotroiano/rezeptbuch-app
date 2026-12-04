@@ -2,7 +2,9 @@ const STORAGE_KEY = 'rezeptbuch.lastBackup'
 
 export function loadLastBackup(): string | undefined {
   try {
-    return localStorage.getItem(STORAGE_KEY) ?? undefined
+    const stored = localStorage.getItem(STORAGE_KEY)
+    // Ein unlesbarer Wert ließe sich nicht anzeigen; er zählt als „nie“.
+    return stored && !Number.isNaN(Date.parse(stored)) ? stored : undefined
   } catch {
     return undefined
   }

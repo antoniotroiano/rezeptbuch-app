@@ -28,6 +28,9 @@
   margin-top: var(--space-3);
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
+  /* Ein Zeilenumbruch im Text trennt zwei Aussagen. */
+  white-space: pre-line;
+  text-wrap: pretty;
 }
 
 .actions {

@@ -10,6 +10,7 @@ import { cx } from '../../ui/cx'
 import { formatMinutes } from '../recipe/format'
 import { IngredientList } from '../recipe/IngredientList'
 import { SOURCE_LABELS } from '../recipe/labels'
+import callout from '../../ui/callout.module.css'
 import styles from './ImportPage.module.css'
 
 export interface DuplicateHint extends Duplicate<Recipe> {
@@ -101,7 +102,7 @@ export function PreviewCard(props: PreviewCardProps) {
       )}
 
       {duplicate && (
-        <div className={styles.duplicate}>
+        <div className={callout.callout}>
           <Files size={18} aria-hidden="true" />
           <p>
             {duplicate.stored ? (

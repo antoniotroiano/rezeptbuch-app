@@ -1,0 +1,14 @@
+/* Hinweis, der auffallen soll: Rahmen im Akzent, davor ein Icon, dahinter der Text. */
+.callout {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.callout > svg {
+  flex-shrink: 0;
+  color: var(--color-accent);
+}

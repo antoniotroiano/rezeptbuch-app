@@ -12,11 +12,19 @@
     <script>
       // Gemerktes Theme vor dem ersten Rendern setzen, damit nichts aufblitzt.
       // Schlüssel und Werte: src/features/settings/theme.ts
+      let theme
       try {
-        const theme = localStorage.getItem('rezeptbuch.theme')
+        theme = localStorage.getItem('rezeptbuch.theme')
         if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
       } catch {
         // Ohne Zugriff auf localStorage gilt die Systemeinstellung.
+      }
+      // Auch die Browserleiste, bis die App `syncThemeColor` aufruft. Farbe: --color-bg dunkel.
+      if (
+        theme === 'dark' ||
+        (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+      ) {
+        document.querySelector('meta[name="theme-color"]').content = '#14161b'
       }
     </script>
   </head>

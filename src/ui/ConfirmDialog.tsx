@@ -18,6 +18,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
   const { title, message, confirmLabel, cancelLabel = 'Abbrechen', onConfirm, onCancel } = props
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  const messageId = useId()
 
   // Layout-Effekt: Geschlossen werden muss, solange der Dialog noch im Dokument steht,
   // sonst kehrt der Fokus nicht zum auslösenden Knopf zurück.
@@ -32,6 +33,8 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
       ref={dialog}
       className={styles.dialog}
       aria-labelledby={titleId}
+      // Der Fokus liegt auf einem Knopf; so wird trotzdem angesagt, was passiert.
+      aria-describedby={messageId}
       onCancel={(event) => {
         event.preventDefault()
         onCancel()
@@ -40,7 +43,9 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
       <h2 id={titleId} className={styles.title}>
         {title}
       </h2>
-      <p className={styles.message}>{message}</p>
+      <p id={messageId} className={styles.message}>
+        {message}
+      </p>
       <div className={styles.actions}>
         <button type="button" className={button.button} onClick={onCancel}>
           {cancelLabel}

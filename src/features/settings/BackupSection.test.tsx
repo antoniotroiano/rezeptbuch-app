@@ -101,8 +101,9 @@ describe('BackupSection: Ersetzen', () => {
     await user.click(await screen.findByRole('button', { name: 'Ersetzen' }))
 
     expect(screen.getByRole('dialog').textContent).toContain(
-      `Gelöscht: 2 Rezepte in diesem Browser. Stattdessen: 1 Rezept aus dem Backup vom ${formatDateTime(NOW)} Uhr.`,
+      `Gelöscht: 2 Rezepte in diesem Browser.\nStattdessen: 1 Rezept aus dem Backup vom ${formatDateTime(NOW)} Uhr.`,
     )
+    expect(screen.getByRole('dialog', { description: /^Gelöscht: 2 Rezepte/ })).toBeTruthy()
     expect(await repository.list()).toHaveLength(2)
   })
 
@@ -181,6 +182,71 @@ describe('BackupSection: Sichern', () => {
     expect(await status(/^Download gestartet/)).toBeTruthy()
     expect(downloadFile).toHaveBeenCalledOnce()
     expect(loadLastBackup()).toBeDefined()
+  })
+})
+
+describe('BackupSection: während der Arbeit', () => {
+  it('meldet den Stand, lässt den Fokus stehen und nimmt keinen zweiten Klick an', async () => {
+    const { repository, user } = await openBackup(['Suppe'])
+    await screen.findByText(/noch kein Backup/)
+    const list = vi.spyOn(repository, 'list').mockReturnValue(new Promise(() => {}))
+    const exportButton = button('Backup herunterladen')
+
+    await user.click(exportButton)
+    await user.click(exportButton)
+
+    expect(await status(/^Backup wird erstellt/)).toBeTruthy()
+    expect(exportButton.getAttribute('aria-disabled')).toBe('true')
+    expect(exportButton.disabled).toBe(false)
+    expect(document.activeElement).toBe(exportButton)
+    await vi.waitFor(() => expect(list).toHaveBeenCalledOnce())
+  })
+
+  it('nimmt die Meldung zurück, wenn das Sichern scheitert', async () => {
+    const { repository, user } = await openBackup(['Suppe'])
+    await screen.findByText(/noch kein Backup/)
+    vi.spyOn(repository, 'list').mockRejectedValue(new Error('gesperrt'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await user.click(button('Backup herunterladen'))
+
+    expect((await screen.findByRole('alert')).textContent).toContain('nicht erstellt')
+    expect(screen.getByRole('status').textContent).toBe('')
+  })
+})
+
+describe('BackupSection: leere Bibliothek', () => {
+  it('bietet nur „Einspielen“ an und übernimmt das Backup', async () => {
+    const { repository, user, choose } = await openBackup()
+    await screen.findByText('Noch keine Rezepte zum Sichern.')
+
+    await choose(['Brot'])
+
+    const restore = await screen.findByRole('button', { name: 'Einspielen' })
+    expect(screen.queryByRole('button', { name: 'Ersetzen' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Zusammenführen' })).toBeNull()
+
+    await user.click(restore)
+
+    expect(await status(/^1 Rezept eingespielt/)).toBeTruthy()
+    expect((await repository.list()).map((recipe) => recipe.title)).toEqual(['Brot'])
+  })
+})
+
+describe('BackupSection: Erinnerung', () => {
+  it('nennt ein überfälliges Backup samt Datum nur einmal', async () => {
+    localStorage.setItem('rezeptbuch.lastBackup', NOW)
+    await openBackup(['Suppe'])
+
+    expect(await screen.findByText(/vom 01\.01\.2026 ist älter als 30 Tage/)).toBeTruthy()
+    expect(screen.queryByText(/^Letztes Backup:/)).toBeNull()
+  })
+
+  it('übersteht ein unlesbares Datum', async () => {
+    localStorage.setItem('rezeptbuch.lastBackup', 'kaputt')
+    await openBackup(['Suppe'])
+
+    expect(await screen.findByText('Du hast noch kein Backup erstellt.')).toBeTruthy()
   })
 })
 

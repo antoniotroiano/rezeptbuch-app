@@ -176,7 +176,8 @@ describe('ImportPage', () => {
 
     await user.click(button('Aus Zwischenablage einfügen'))
 
-    expect(screen.getByRole('alert').textContent).toContain('noch der Prompt')
+    // Das Lesen der Zwischenablage endet erst nach dem Klick.
+    expect((await screen.findByRole('alert')).textContent).toContain('noch der Prompt')
     expect(screen.queryByRole('article')).toBeNull()
 
     await navigator.clipboard.writeText('{"title": "Suppe"}')

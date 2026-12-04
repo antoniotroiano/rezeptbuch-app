@@ -78,7 +78,7 @@
   }
 }
 
-/* Manuelle Wahl über den Umschalter; ohne Attribut gilt die Systemeinstellung. */
+/* Manuelle Wahl in den Einstellungen; ohne Attribut gilt die Systemeinstellung. */
 :root[data-theme='light'] {
   color-scheme: light;
 }

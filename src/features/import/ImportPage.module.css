@@ -103,20 +103,6 @@
   min-width: var(--touch-target);
 }
 
-.duplicate {
-  display: flex;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-}
-
-.duplicate > svg {
-  flex-shrink: 0;
-  color: var(--color-accent);
-}
-
 .summary {
   display: flex;
   align-items: center;

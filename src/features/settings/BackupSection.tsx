@@ -1,4 +1,4 @@
-import { Download, Upload } from 'lucide-react'
+import { Download, TriangleAlert, Upload } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useRepository } from '../../app/repository'
@@ -7,8 +7,10 @@ import { parseBackup } from '../../backup/importBackup'
 import { isBackupDue } from '../../backup/reminder'
 import type { RecipeSnapshot, RestoreMode } from '../../storage/RecipeRepository'
 import button from '../../ui/button.module.css'
+import callout from '../../ui/callout.module.css'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { cx } from '../../ui/cx'
+import { nextPaint } from '../../ui/nextPaint'
 import form from '../../ui/form.module.css'
 import { formatDate, formatDateTime } from '../recipe/format'
 import { loadLastBackup, saveLastBackup } from './lastBackup'
@@ -64,7 +66,7 @@ export function BackupSection() {
   const chooseButton = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const summaryId = useId()
-  // Nach Dateiwahl, Einspielen und Schließen: gesperrte oder entfernte Knöpfe verlieren den Fokus.
+  // Nach Dateiwahl, Einspielen und Schließen soll der Fokus dorthin, wo es weitergeht.
   const refocus = useRef(false)
 
   useEffect(() => {
@@ -102,6 +104,7 @@ export function BackupSection() {
       await task()
     } catch (cause) {
       console.error(cause)
+      setMessage('')
       setError(failure)
     } finally {
       running.current = false
@@ -110,6 +113,7 @@ export function BackupSection() {
   }
 
   async function deliver(backup: Prepared, retry: boolean) {
+    // Ohne `await` davor: der Teilen-Dialog braucht beim zweiten Tipp den frischen Klick.
     const outcome = await saveBackupFile(backup.file, retry)
     if (outcome === 'needs-tap') {
       setPrepared(backup)
@@ -134,6 +138,8 @@ export function BackupSection() {
 
   const exportAll = () =>
     run(async () => {
+      setMessage('Backup wird erstellt …')
+      await nextPaint()
       const date = new Date()
       const backup = await createBackup(repository, date)
       const file = new File([JSON.stringify(backup)], backupFileName(date), {
@@ -146,6 +152,7 @@ export function BackupSection() {
     run(() => deliver(backup, true), 'Das Backup konnte nicht gespeichert werden.')
 
   function dismiss() {
+    if (running.current) return
     refocus.current = true
     setChosen(undefined)
   }
@@ -154,7 +161,10 @@ export function BackupSection() {
     run(async () => {
       refocus.current = true
       setChosen(undefined)
+      setMessage('Datei wird geprüft …')
+      await nextPaint()
       const result = parseBackup(await file.text())
+      setMessage('')
       if (result.ok) setChosen(result)
       else {
         setError(result.error)
@@ -165,6 +175,8 @@ export function BackupSection() {
   const restore = ({ snapshot }: Chosen, mode: RestoreMode) =>
     run(async () => {
       refocus.current = true
+      setMessage('Rezepte werden übernommen …')
+      await nextPaint()
       const written = await repository.restore(snapshot, mode)
       const unchanged = snapshot.recipes.length - written
       // Eine vorbereitete Datei zeigt jetzt einen veralteten Stand.
@@ -175,6 +187,8 @@ export function BackupSection() {
       setNext('recipes')
     }, 'Das Backup konnte nicht eingespielt werden. Deine Rezepte sind unverändert.')
 
+  const due = isBackupDue(lastBackup, now, stored ?? 0)
+
   return (
     <section className={styles.section} aria-labelledby="backup-heading">
       <h2 id="backup-heading" className={styles.sectionTitle}>
@@ -183,19 +197,25 @@ export function BackupSection() {
       <p>
         Deine Rezepte liegen nur in diesem Browser. Ein Backup sichert sie samt Fotos in eine Datei.
       </p>
-      {isBackupDue(lastBackup, now, stored ?? 0) && (
-        <p className={styles.reminder}>
-          {lastBackup
-            ? 'Dein letztes Backup ist älter als 30 Tage.'
-            : 'Du hast noch kein Backup erstellt.'}
-        </p>
+      {due ? (
+        <div className={callout.callout}>
+          <TriangleAlert size={18} aria-hidden="true" />
+          <p>
+            {lastBackup
+              ? `Dein letztes Backup vom ${formatDate(lastBackup)} ist älter als 30 Tage.`
+              : 'Du hast noch kein Backup erstellt.'}
+          </p>
+        </div>
+      ) : (
+        lastBackup && <p className={styles.muted}>Letztes Backup: {formatDate(lastBackup)}</p>
       )}
-      {lastBackup && <p className={styles.muted}>Letztes Backup: {formatDate(lastBackup)}</p>}
       <div className={styles.actions}>
         <button
           type="button"
           className={cx(button.button, !chosen && stored !== 0 && button.primary)}
-          disabled={busy || stored === 0}
+          disabled={stored === 0}
+          // `aria-disabled` statt `disabled`: der Fokus bleibt; `run` sperrt Doppelklicks.
+          aria-disabled={busy}
           onClick={() => void (prepared ? saveAgain(prepared) : exportAll())}
         >
           <Download size={18} aria-hidden="true" />
@@ -205,8 +225,8 @@ export function BackupSection() {
           ref={chooseButton}
           type="button"
           className={cx(button.button, !chosen && stored === 0 && button.primary)}
-          disabled={busy}
-          onClick={() => fileInput.current?.click()}
+          aria-disabled={busy}
+          onClick={() => !running.current && fileInput.current?.click()}
         >
           <Upload size={18} aria-hidden="true" />
           Backup einspielen
@@ -254,38 +274,40 @@ export function BackupSection() {
                 {count(chosen.snapshot.recipes.length, 'Rezept', 'Rezepten')} und{' '}
                 {count(chosen.snapshot.images.size, 'Foto', 'Fotos')}.
               </p>
-              <p className={styles.muted}>
-                Zusammenführen behält deine Rezepte und nimmt bei gleichen den neueren Stand.
-                Ersetzen löscht vorher alles.
-              </p>
+              {stored !== 0 && (
+                <p className={styles.muted}>
+                  Zusammenführen behält deine Rezepte und nimmt bei gleichen den neueren Stand.
+                  Ersetzen löscht vorher alles.
+                </p>
+              )}
               <div className={styles.actions}>
                 <button
                   type="button"
                   className={cx(button.button, button.primary)}
-                  disabled={busy}
+                  aria-disabled={busy}
                   onClick={() => void restore(chosen, 'merge')}
                 >
-                  Zusammenführen
+                  {stored === 0 ? 'Einspielen' : 'Zusammenführen'}
                 </button>
                 <button
                   type="button"
                   className={cx(button.button, styles.quiet)}
-                  disabled={busy}
+                  aria-disabled={busy}
                   onClick={dismiss}
                 >
                   Abbrechen
                 </button>
-                <button
-                  type="button"
-                  className={cx(button.button, button.danger, styles.apart)}
-                  disabled={busy}
-                  // Nur bei sicher leerem Bestand gibt es nichts zu verlieren.
-                  onClick={() =>
-                    stored === 0 ? void restore(chosen, 'replace') : setConfirmReplace(true)
-                  }
-                >
-                  Ersetzen
-                </button>
+                {/* Bei sicher leerem Bestand gibt es nichts zu ersetzen. */}
+                {stored !== 0 && (
+                  <button
+                    type="button"
+                    className={cx(button.button, button.danger, styles.apart)}
+                    aria-disabled={busy}
+                    onClick={() => !running.current && setConfirmReplace(true)}
+                  >
+                    Ersetzen
+                  </button>
+                )}
               </div>
             </>
           )}
@@ -311,7 +333,7 @@ export function BackupSection() {
       {confirmReplace && chosen && (
         <ConfirmDialog
           title="Alles ersetzen?"
-          message={`Gelöscht: ${stored === undefined ? 'alle Rezepte' : recipeCount(stored)} in diesem Browser. Stattdessen: ${recipeCount(chosen.snapshot.recipes.length)} aus dem Backup vom ${backupTime(chosen.exportedAt)}.`}
+          message={`Gelöscht: ${stored === undefined ? 'alle Rezepte' : recipeCount(stored)} in diesem Browser.\nStattdessen: ${recipeCount(chosen.snapshot.recipes.length)} aus dem Backup vom ${backupTime(chosen.exportedAt)}.`}
           confirmLabel="Ersetzen"
           onConfirm={() => {
             setConfirmReplace(false)
