@@ -1,12 +1,11 @@
-import { BookOpen, Download, Settings } from 'lucide-react'
+import { BookOpen, ClipboardPaste, Settings } from 'lucide-react'
 import { useEffect, useRef, type MouseEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
-import { ThemeToggle } from '../features/settings/ThemeToggle'
 import styles from './Layout.module.css'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Rezepte', Icon: BookOpen },
-  { to: '/import', label: 'Import', Icon: Download },
+  { to: '/import', label: 'Import', Icon: ClipboardPaste },
   { to: '/einstellungen', label: 'Einstellungen', Icon: Settings },
 ]
 
@@ -56,7 +55,6 @@ export function Layout() {
               </NavLink>
             ))}
           </nav>
-          <ThemeToggle />
         </div>
       </header>
       <main ref={main} className={styles.main} tabIndex={-1}>

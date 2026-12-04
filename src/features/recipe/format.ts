@@ -1,4 +1,5 @@
 const date = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' })
+const dateTime = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' })
 
 export function formatMinutes(minutes: number): string {
   const hours = Math.floor(minutes / 60)
@@ -8,3 +9,4 @@ export function formatMinutes(minutes: number): string {
 }
 
 export const formatDate = (timestamp: string) => date.format(new Date(timestamp))
+export const formatDateTime = (timestamp: string) => dateTime.format(new Date(timestamp))

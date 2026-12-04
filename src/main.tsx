@@ -14,8 +14,9 @@ if (!root) throw new Error('Element #root fehlt in index.html')
 
 void requestPersistentStorage()
 startAutoUpdate()
-// Auch ohne Kopfzeile (Neuladen im Kochmodus) passt die Browserleiste zum Theme.
+// Die Browserleiste passt zum Theme, auch wenn das Gerät später zwischen Hell und Dunkel wechselt.
 syncThemeColor()
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeColor)
 
 createRoot(root).render(
   <StrictMode>

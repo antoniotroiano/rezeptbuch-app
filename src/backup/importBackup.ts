@@ -29,7 +29,9 @@ function fromBase64(data: string, type: string): Blob {
 }
 
 export type BackupResult =
-  { ok: true; exportedAt: string; snapshot: RecipeSnapshot } | { ok: false; error: string }
+  | { ok: true; exportedAt: string; snapshot: RecipeSnapshot }
+  // `offerImport`: Die Datei gehört vermutlich in den Import.
+  | { ok: false; error: string; offerImport?: boolean }
 
 const NEWER = 'Das Backup stammt aus einer neueren Version der App.'
 
@@ -52,7 +54,8 @@ export function parseBackup(text: string): BackupResult {
 
   const header = json as { app?: unknown; formatVersion?: unknown } | null
   if (header?.app !== BACKUP_APP) {
-    return fail('Das ist keine Backup-Datei. Einzelne Rezepte kommen über „Import“ herein.')
+    const error = 'Das ist keine Backup-Datei. Einzelne Rezepte kommen über „Import“ herein.'
+    return { ...fail(error), offerImport: true }
   }
   if (isNewer(header.formatVersion, BACKUP_VERSION)) return fail(NEWER)
 

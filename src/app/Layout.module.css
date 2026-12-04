@@ -123,6 +123,11 @@
     color: var(--color-accent);
   }
 
+  /* Nach innen, sonst schneidet der Bildschirmrand den Ring ab. */
+  .navLink:focus-visible {
+    outline-offset: -3px;
+  }
+
   .navIcon {
     display: block;
     width: 1.375rem;
