@@ -71,14 +71,16 @@ function useRememberedScroll(count: number) {
 export function LibraryPage() {
   const recipes = useRecipes()
   useDocumentTitle()
-  // Ohne Rezepte bietet der Leerzustand das Anlegen selbst an.
-  const empty = recipes.status === 'ready' && recipes.data.length === 0
+  // Ohne Rezepte bietet der Leerzustand das Anlegen selbst an, und ohne Speicher ginge es schief.
+  // Während des Ladens bleibt der Knopf stehen, damit er nicht erst nachrückt.
+  const showAdd =
+    recipes.status === 'loading' || (recipes.status === 'ready' && recipes.data.length > 0)
 
   return (
     <>
       <div className={styles.head}>
         <h1 className={pageHeading.heading}>Rezepte</h1>
-        {!empty && (
+        {showAdd && (
           <Link to="/neu" className={cx(button.button, button.primary, styles.add)}>
             <Plus size={20} aria-hidden="true" />
             <span className={styles.addLabel}>Neues Rezept</span>
@@ -159,9 +161,10 @@ function Collection({ recipes }: { recipes: Recipe[] }) {
       category === view.category || recipes.some((recipe) => recipe.category === category),
   )
   const results = sortRecipes(filterRecipes(recipes, view), view.sort)
-  const filtered = Boolean(
-    view.query || view.category || view.tags.length > 0 || view.favoritesOnly || view.quickOnly,
+  const hasFilters = Boolean(
+    view.category || view.tags.length > 0 || view.favoritesOnly || view.quickOnly,
   )
+  const filtered = hasFilters || Boolean(view.query)
 
   return (
     <>
@@ -239,7 +242,7 @@ function Collection({ recipes }: { recipes: Recipe[] }) {
           ))}
         </ul>
       ) : (
-        <NoResults recipes={recipes} query={view.query} onChange={change} />
+        <NoResults recipes={recipes} query={view.query} hasFilters={hasFilters} onChange={change} />
       )}
     </>
   )
@@ -248,21 +251,24 @@ function Collection({ recipes }: { recipes: Recipe[] }) {
 interface NoResultsProps {
   recipes: Recipe[]
   query: string
+  /** Ob neben dem Suchwort auch Chips oder Tags gewählt sind. */
+  hasFilters: boolean
   onChange: (changes: Partial<View>) => void
 }
 
-function NoResults({ recipes, query, onChange }: NoResultsProps) {
+function NoResults({ recipes, query, hasFilters, onChange }: NoResultsProps) {
   const term = query.trim()
   // Liegt es nur an den Filtern, wäre „anlegen“ ein Weg zum doppelten Rezept.
   const withoutFilters = term ? filterRecipes(recipes, { query }).length : 0
   const reset = (
     <button type="button" className={button.button} onClick={() => onChange(NO_FILTER)}>
-      Filter zurücksetzen
+      {hasFilters ? 'Filter zurücksetzen' : 'Suche leeren'}
     </button>
   )
 
   return (
-    <StatusMessage>
+    // Knapp, damit „anlegen“ auch über der Handytastatur noch zu sehen ist.
+    <StatusMessage compact>
       <p>{term ? `Keine Treffer für „${term}“.` : 'Keine Treffer.'}</p>
       {withoutFilters > 0 ? (
         <>

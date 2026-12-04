@@ -94,8 +94,9 @@
 
   .image {
     flex: none;
-    width: var(--thumbnail-size);
-    height: var(--thumbnail-size);
+    /* Bei großer Schrift wüchse das Bild mit und ließe dem Titel keinen Platz. */
+    width: min(var(--thumbnail-size), 28vw);
+    height: min(var(--thumbnail-size), 28vw);
     aspect-ratio: 1;
     border-radius: var(--radius-sm);
   }

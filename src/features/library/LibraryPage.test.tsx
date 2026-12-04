@@ -118,7 +118,10 @@ describe('LibraryPage: keine Treffer', () => {
     await user.clear(search)
     await user.type(search, 'Curry')
     expect(screen.getByRole('link', { name: '„Curry“ anlegen' })).toBeTruthy()
-    await user.clear(search)
+    // Ohne gewählte Filter gibt es nur die Suche zu leeren.
+    expect(button('Filter zurücksetzen')).toBeNull()
+    await user.click(button('Suche leeren')!)
+    expect(screen.getByRole('link', { name: /Brot/ })).toBeTruthy()
   })
 })
 

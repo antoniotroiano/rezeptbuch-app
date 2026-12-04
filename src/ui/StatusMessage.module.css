@@ -11,6 +11,12 @@
   overflow-wrap: anywhere;
 }
 
+/* Mitten in einer Seite, etwa unter der Suche: wenig Höhe und keine Trennlinien. */
+.compact {
+  padding-block: var(--space-5);
+  border-block: 0;
+}
+
 .status h1 {
   color: var(--color-text);
   font-size: var(--text-xl);
