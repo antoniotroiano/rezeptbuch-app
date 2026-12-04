@@ -38,7 +38,7 @@ export default defineConfig({
       },
       workbox: {
         // Von den Schriften nur die lateinischen Teile vorab laden.
-        globPatterns: ['**/*.{js,css,html,svg,png}', '**/*-latin-*.woff2'],
+        globPatterns: ['**/*.{js,css,html,png}', '**/*-latin-*.woff2'],
       },
     }),
   ],
